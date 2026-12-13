@@ -57,7 +57,8 @@ for(const width of [375,390,1280])test(`actual modules/UI ${width}px: comparison
   // A click during background loading must not be reset when imports settle.
   await page.locator('[data-action="compare"]').focus();await page.keyboard.press('Enter');await settled(page);
   assert.equal(await page.locator('#app').getAttribute('data-stage'),'compare');await noOverflow(page);
-  if(real.trust?.decide){assert.match(await page.locator('.cards .card').nth(0).innerText(),/Закрыт по данным гостей/);assert.match(await page.locator('.cards .card').nth(1).innerText(),/Открыт по данным гостей/);}
+  if(real.trust?.decide){assert.match(await page.locator('.cards .card').nth(0).innerText(),/Сообщили гости: Закрыт/);assert.match(await page.locator('.cards .card').nth(1).innerText(),/Сообщили гости: Открыт/);}
+  if(!hasAssess){assert.match(await page.locator('.cards .card').nth(1).innerText(),/К приезду · проверка недоступна/);assert.ok(!(await page.locator('.cards').innerText()).includes('К приезду данных не хватит'));}
   if(width===390)await page.screenshot({path:`${out}/01-compare.png`,fullPage:true});
   // Available integrations are exercised even without trust v2 or visits.
   await details(page);

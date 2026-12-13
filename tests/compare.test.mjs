@@ -34,3 +34,11 @@ test('assessment and evidence never replaced by invented stars, payments or cond
  assert.equal(comparePlaces([p],trip)[0].eligible,true);
  assert.equal(comparePlaces([p],{...trip,budget:null})[0].eligible,false);
 });
+
+test('unavailable ETA check is not a calculated lack of fresh evidence; closed is explicit',()=>{
+ const unavailable={...assessment('open','unknown'),arrivalChecked:false};
+ assert.deepEqual(comparePlaces([place('B',720000,{assessment:unavailable})],trip)[0].reasons,['Проверка к приезду недоступна.']);
+ const closed=comparePlaces([place('A',850000,{assessment:assessment('closed','unknown')})],trip)[0];
+ assert.match(closed.reasons[0],/закрыта сейчас/);
+ assert.match(closed.reasons[1],/недостаточно согласованных данных/);
+});
