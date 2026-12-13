@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверки фотографий · Plan B</title>
+<style>
+  body { max-width: 46rem; margin: 3rem auto; padding: 0 1rem; font: 16px/1.5 "DejaVu Sans", Arial, sans-serif; color: #173945; }
+  button { padding: .65rem 1rem; border: none; border-radius: .6rem; font: inherit; color: white; background: #136357; cursor: pointer; }
+  li { padding: .4rem 0; border-bottom: 1px solid #dbe7e9; }
+  small { display: block; color: #485963; }
+  [data-ok="false"] { color: #9b3124; }
+</style>
+<p>Plan B · Демо · данные условные</p>
+<h1>Проверки фотографий</h1>
+<p>Локальные учебные сцены. Проверяем сходство, а не доступность бассейна.</p>
+<button id="run">Запустить проверки</button>
+<p role="status"></p>
+<ol></ol>
+<script type="module">
+  import { inspectPhoto, evidenceMetrics } from '../../web/evidence.mjs';
+  const button = document.querySelector('button');
+  const status = document.querySelector('[role=status]');
+  const list = document.querySelector('ol');
+  const load = async name => {
+    const response = await fetch(`../../web/assets/evidence/${name}.webp`);
+    if (!response.ok) throw new Error(`Не загружен файл: ${name}`);
+    return response.blob();
+  };
+  async function transform(blob, scale, brightness, type) {
+    const bitmap = await createImageBitmap(blob);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width * scale;
+    canvas.height = bitmap.height * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.filter = `brightness(${brightness})`;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return new Promise(resolve => canvas.toBlob(resolve, type));
+  }
+  async function check(title, advertised, guest, archive, match, duplicate, photo = null) {
+    const result = await inspectPhoto({ advertised, guest, archive });
+    const ok = result.match === match && result.duplicate === duplicate && evidenceMetrics(result).photo === photo;
+    const li = document.createElement('li');
+    li.dataset.ok = ok;
+    li.textContent = `${ok ? '✓' : 'Ошибка'} · ${title} · ${result.match} / ${result.duplicate}`;
+    const details = document.createElement('small');
+    details.textContent = result.reasons.join(' ');
+    li.append(details);
+    list.append(li);
+  }
+  button.onclick = async () => {
+    button.disabled = true;
+    list.replaceChildren();
+    status.textContent = 'Сравниваем кадры…';
+    try {
+      const [a, b, c, d, angle, room] = await Promise.all(['ridge0','ridge1','lanes0','lanes1','angle','room'].map(load));
+      const corrupt = new Blob([await a.slice(0, 16).arrayBuffer()], { type: 'image/webp' });
+      const resized = await transform(a, 0.5, 1, 'image/png');
+      const darker = await transform(a, 1, 0.8, 'image/jpeg');
+      await check('Тот же кадр', a, a, [], 'unknown', true);
+      await check('Уменьшение, PNG', a, resized, [], 'unknown', true);
+      await check('Яркость, JPEG', a, darker, [], 'unknown', true);
+      await check('Новый ракурс', a, angle, [c], 'unknown', false);
+      await check('Другая услуга', a, room, [c], 'unknown', false);
+      await check('Повреждённый файл', a, corrupt, [c], 'unknown', null);
+      await check('Неверный MIME', a, new Blob([b], {type: 'image/png'}), [c], 'unknown', null);
+      await check('Нет рекламы, повтор в архиве', null, b, [corrupt, b], 'unknown', true);
+      await check('Нет фото гостя', a, null, [c], 'unknown', null);
+      await check('Другие байты под тем же именем', a, new File([room], 'ridge1.webp'), [c], 'unknown', false);
+      await check('Повтор в конце длинного архива', a, angle, [...Array(20).fill(c), angle], 'unknown', true);
+      if (location.search === '?offline') {
+        await check('Нет предрасчёта', a, b, [c], 'unknown', false);
+        await check('Повтор без модели', a, b, [b], 'unknown', true);
+      } else {
+        await check('Пустой архив', a, b, [], 'similar', null);
+        await check('Неполный архив', a, b, [c, corrupt], 'similar', null);
+        await check('Повтор в архиве', a, b, [b], 'similar', true);
+        await check('Переименованный файл', a, new File([b], 'другое.webp'), [c], 'similar', false, 100);
+        await check('Бассейн с дорожками', c, d, [a], 'similar', false, 100);
+        await check('Разные бассейны 1', a, d, [c], 'different', false, 0);
+        await check('Разные бассейны 2', c, b, [a], 'different', false, 0);
+      }
+      status.textContent = `Пройдено: ${list.querySelectorAll('[data-ok=true]').length} из ${list.children.length}`;
+    } catch (error) {
+      status.textContent = `Ошибка: ${error.message}`;
+    } finally {
+      button.disabled = false;
+    }
+  };
+</script>
+</html>
