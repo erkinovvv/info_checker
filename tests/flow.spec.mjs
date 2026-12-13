@@ -86,7 +86,7 @@ for(const width of [375,390,1280])test(`actual modules/UI ${width}px: comparison
    await page.locator('#photo-result').getByText(/различаются/).waitFor();
    await click(page,'review-example');await click(page,'review');assert.match(await page.locator('#review-result').innerText(),/нужна проверка/);assert.match(await page.locator('#evidence-metrics').innerText(),/Целостность отзывов: 0/);
    await page.locator('#review-text').fill('Другой подробный учебный отзыв без совпадения с историей.');assert.match(await page.locator('#review-result').innerText(),/результат ещё не получен/);
-   await click(page,'review');assert.match(await page.locator('#review-result').innerText(),/низкий риск/);
+   await click(page,'review');assert.match(await page.locator('#review-result').innerText(),/недостаточно данных/);
    await click(page,'review-example');assert.match(await page.locator('#review-result').innerText(),/результат ещё не получен/);
   }
   const fake={name:'broken.png',mimeType:'image/png',buffer:Buffer.from('invalid image bytes')};
@@ -134,3 +134,93 @@ for(const width of [375,390,1280])test(`actual modules/UI ${width}px: comparison
  }finally{await browser.close();server.kill();}
 });
 test('real core visit scenario requires actual assess and redeem', {skip:!(hasAssess&&hasVisits)&&'trust v2 assess and/or visits not supplied; successful visit flow NOT verified'},()=>assert.ok(hasAssess&&hasVisits));
+
+
+// These regressions run against the real modules and DOM, never substitute responses.
+for (const width of [375,390,1280]) {
+ test(`P0 negative recheck survives unrelated renders ${width}px`, {skip:!chromium&&'Install Playwright'}, async()=>{
+  const {server,url}=await serve(), browser=await chromium.launch({headless:true});
+  const page=await browser.newPage({viewport:{width,height:844}});
+  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  try {
+   await page.goto(url);await settled(page);await begin(page);await click(page,'eta');
+   await page.locator('#recheck-status').selectOption('closed');
+   await details(page);await click(page,'conditions');
+   const selected=await page.locator('#recheck-status').inputValue();
+   // Each other asynchronous/synchronous render must preserve the same intention.
+   await click(page,'photo');
+   assert.equal(await page.locator('#recheck-status').inputValue(),'closed');
+   await page.locator('#review-text').fill('Hovuz bugun yopiq');await click(page,'review');
+   assert.equal(await page.locator('#recheck-status').inputValue(),'closed');
+   await click(page,'weather-off');
+   assert.equal(await page.locator('#recheck-status').inputValue(),'closed');
+   // Exercise the actual forecast rejection and its finally-render (not a fake response).
+   await page.context().setOffline(true);
+   await click(page,'forecast');
+   await page.locator('[data-action="forecast"]:not(:disabled)').waitFor();
+   assert.equal(await page.locator('#recheck-status').inputValue(),'closed');
+   assert.match(await page.locator('#forecast-result').innerText(),/нет данных|недоступен/);
+   await page.context().setOffline(false);
+   await click(page,'photo-example');
+   await page.locator('#photo-result').getByText(/различаются/).waitFor();
+   assert.equal(await page.locator('#recheck-status').inputValue(),'closed');
+   await click(page,'switch');
+   assert.equal(await page.locator('#recheck-status').inputValue(),'closed');
+   await click(page,'compare');
+   assert.equal(await page.locator('#recheck-status').inputValue(),'closed');
+   await click(page,'recheck');
+   if(width===390)await page.screenshot({path:`${out}/p0-negative-recheck.png`,fullPage:true});
+   assert.equal(selected,'closed','conditions must not change the chosen negative answer');
+   assert.match(await page.locator('.cards .card').last().innerText(),/Данные расходятся/);
+   assert.match(await page.locator('.cards .card').last().innerText(),/Разных групп: 3/);
+   assert.equal(await page.locator('[data-action="recheck"]').count(),0);
+   await click(page,'switch');assert.equal(await page.locator('[data-action="save"]').count(),0);
+   // Explicit reset starts another trip with the ordinary positive default.
+   await click(page,'reset');await begin(page);await click(page,'eta');
+   assert.equal(await page.locator('#recheck-status').inputValue(),'open');
+   await details(page);await click(page,'conditions');
+   assert.equal(await page.locator('#recheck-status').inputValue(),'open');
+   await click(page,'recheck');await click(page,'switch');await click(page,'save');
+   assert.equal(await page.locator('#app').getAttribute('data-stage'),'saved');
+   // Invalid and missing DOM values fail closed rather than silently adding open.
+   await click(page,'reset');await begin(page);await click(page,'eta');
+   await page.locator('#recheck-status').evaluate(el=>{
+    el.append(new Option('invalid','invalid'));el.value='invalid';
+    el.dispatchEvent(new Event('change',{bubbles:true}));
+   });
+   await click(page,'recheck');
+   assert.match(await page.locator('.context').innerText(),/10:00/);
+   assert.match(await page.locator('.cards .card').last().innerText(),/Разных групп: 2/);
+   assert.match(await page.locator('#app').innerText(),/Голос не создан/);
+   await page.locator('#recheck-status').evaluate(el=>el.remove());
+   await click(page,'recheck');
+   assert.match(await page.locator('.context').innerText(),/10:00/);
+   assert.equal(await page.locator('[data-action="recheck"]').count(),1);
+   await noOverflow(page);assert.deepEqual(errors,[]);
+  } finally {await browser.close();server.kill();}
+ });
+ test(`P0 typed review must not inflate score ${width}px`, {skip:!chromium&&'Install Playwright'}, async()=>{
+  const {server,url}=await serve(), browser=await chromium.launch({headless:true});
+  const page=await browser.newPage({viewport:{width,height:844}});
+  try {
+   await page.goto(url);await settled(page);await begin(page);await details(page);
+   const score=()=>page.locator('.cards .card').last().innerText();
+   assert.match(await score(),/77\/100/);
+   await page.locator('#review-text').fill('а');await click(page,'review');
+   if(width===390)await page.screenshot({path:`${out}/p0-one-letter.png`,fullPage:true});
+   assert.match(await page.locator('#review-result').innerText(),/недостаточно данных/i);
+   assert.match(await page.locator('#evidence-metrics').innerText(),/Целостность отзывов: нет данных/);
+   assert.match(await score(),/77\/100/);
+   await click(page,'review-example');await click(page,'review');
+   assert.match(await page.locator('#review-result').innerText(),/нужна проверка/);
+   assert.match(await score(),/62\/100/);
+   await page.locator('#review-text').fill('Бассейн сегодня работал, вода чистая и места хватило всем детям.');
+   assert.match(await score(),/77\/100/);
+   await click(page,'review');assert.match(await score(),/77\/100/);
+   await page.locator('#review-text').fill('а');
+   assert.match(await page.locator('#review-result').innerText(),/результат ещё не получен/);
+   assert.match(await score(),/77\/100/);
+   await click(page,'review');assert.match(await score(),/77\/100/);await noOverflow(page);
+  } finally {await browser.close();server.kill();}
+ });
+}
