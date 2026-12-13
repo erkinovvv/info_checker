@@ -86,18 +86,18 @@ function card(id) {
    </div></article>`;
 }
 function chrome(step) {
-  return `<div class="context"><span class="eyebrow">Демо · данные условные</span><span class="time">${time(state.trip.now)} · Ташкент</span></div>${missing.length?`<p class="notice" role="status">Не все проверки доступны: ${missing.map(name=>esc(({trust:'доверие к данным',visits:'одноразовые визиты',evidence:'фото и отзывы',conditions:'очередь и погода',promise:'учебные условия','trust.assess (v2)':'проверка к приезду'})[name]??'проверка данных')).join(', ')}. Без проверки к приезду не рекомендуем поездку.</p>`:''}<div class="steps" aria-label="Шаг ${step} из 4">${[1,2,3,4].map(i=>`<i class="${i<=step?'active':''}"><span>${stepNames[i-1]}</span></i>`).join('')}</div>`;
+  return `<div class="context"><span class="eyebrow">Ташкентская область</span><span class="time">${time(state.trip.now)} · Ташкент</span></div>${missing.length?`<p class="notice" role="status">Не все проверки доступны: ${missing.map(name=>esc(({trust:'доверие к данным',visits:'одноразовые визиты',evidence:'фото и отзывы',conditions:'очередь и погода',promise:'учебные условия','trust.assess (v2)':'проверка к приезду'})[name]??'проверка данных')).join(', ')}. Без проверки к приезду не рекомендуем поездку.</p>`:''}<div class="steps" aria-label="Шаг ${step} из 4">${[1,2,3,4].map(i=>`<i class="${i<=step?'active':''}"><span>${stepNames[i-1]}</span></i>`).join('')}</div>`;
 }
 const caution='<p class="notice">Сигналы не гарантируют работу к приезду. 2 источника и 120 минут — гипотезы команды. Это не предсказание открытия.</p>';
 function controls() {
-  return `<div class="trip-controls">${etaSwitch()}<span>Бюджет · 1 000 000 сум</span></div>${state.trip.eta===700?`<div class="jump">Отдельный сценарий TripGuard: приезд в 11:40, не визит в 11:00. В 11:36 и 11:40 без новой проверки остаётся только одна группа.${!state.rechecked?`<p>Запрос симулирует 10:10 и ответ новой группы.</p><label>Ответ новой группы <select id="recheck-status"><option value="" ${state.recheckStatus===null?'selected':''}>Выберите ответ</option><option value="open" ${state.recheckStatus==='open'?'selected':''}>Открыт</option><option value="closed" ${state.recheckStatus==='closed'?'selected':''}>Закрыт — конфликт</option></select></label>${button('recheck','Запросить проверку · демо')}<p role="status">${esc(state.recheckNote)}</p>`:'<p>Новая группа уже ответила в 10:10. Повтор не добавит голос.</p>'}</div>`:''}`;
+  return `<div class="trip-controls">${etaSwitch()}<span>Бюджет · 1 000 000 сум</span></div>${state.trip.eta===700?`<div class="jump">Отдельный сценарий TripGuard: приезд в 11:40, не визит в 11:00. В 11:36 и 11:40 без новой проверки остаётся только одна группа.${!state.rechecked?`<p>Запрос симулирует 10:10 и ответ новой группы.</p><label>Ответ новой группы <select id="recheck-status"><option value="" ${state.recheckStatus===null?'selected':''}>Выберите ответ</option><option value="open" ${state.recheckStatus==='open'?'selected':''}>Открыт</option><option value="closed" ${state.recheckStatus==='closed'?'selected':''}>Закрыт — конфликт</option></select></label>${button('recheck','Запросить проверку')}<p role="status">${esc(state.recheckNote)}</p>`:'<p>Новая группа уже ответила в 10:10. Повтор не добавит голос.</p>'}</div>`:''}`;
 }
 function promisePanel() {
  const snapshot=state.snapshot;
- if(!snapshot)return button('terms','Условия · демо');
- const labels={saved:'условия сохранены',reserved:'бронь · демо',disputed:'обращение · демо',approved:'одобрено · демо',rejected:'отклонено · демо',replaced:'замена · демо',refunded:'возврат · демо'};
+ if(!snapshot)return button('terms','Зафиксировать условия');
+ const labels={saved:'условия сохранены',reserved:'бронь оформлена',disputed:'обращение подано',approved:'обращение одобрено',rejected:'обращение отклонено',replaced:'замена выбрана',refunded:'оплата возвращена'};
  const actions={
-  saved:button('reserve','Забронировать · демо'),
+  saved:button('reserve','Забронировать'),
   reserved:button('claim','Сообщить о закрытом бассейне'),
   disputed:button('approve','Одобрить обращение')+button('reject','Отклонить обращение'),
   approved:button('replace','Выбрать замену')+button('refund','Вернуть оплату'),
@@ -134,8 +134,8 @@ function integrations() {
   <p id="evidence-metrics" class="hint">Качество фото: ${metrics.photo??'нет данных'}. Целостность отзывов: ${metrics.integrity??'нет данных'}. Это показатели доказательств, не вероятность правды.</p>
   <h3>Очередь и погода</h3>
   <p>Очередь B · ${c?.waitMinutes==null?'нет данных':c.waitMinutes+' минут'} · ${c?.sampleCount??'нет данных'} групп${[2,3,4].includes(c?.sampleCount)?'ы':''}</p>
-  <p>Погода · ${c?.weather?`${c.weather.tempC} °C, дождь ${c.weather.rainPct}% · ${time(c.weather.at)} · демо`:'нет данных'}</p>
-  ${reasons(c?.reasons)}${button('conditions','Обновить условия · демо')}${button('weather-off','Отказ погоды · демо')}
+  <p>Погода · ${c?.weather?`${c.weather.tempC} °C, дождь ${c.weather.rainPct}% · ${time(c.weather.at)}`:'нет данных'}</p>
+  ${reasons(c?.reasons)}${button('conditions','Обновить условия')}${button('weather-off','Погода недоступна')}
   <h3>Реальный прогноз для Чимгана</h3>
   <p class="hint">Если выехать сейчас, до приезда ${state.trip.eta-state.trip.now} мин. Прогноз на час прибытия по данным <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>.</p>
   ${button('forecast','Узнать погоду к приезду')}
@@ -149,9 +149,9 @@ function render(focus=true) {
  const b=candidate(), s=state.stage; let html='';
  setStage(s);
  if(s==='compare') html=`${chrome(2)}<section class="intro"><span class="condition">Бассейн обязателен</span><h1>Бассейн открыт сегодня?</h1><p class="hint">Честное сравнение · полная цена, без оплаты за выдачу</p><p>Чарвак A — ваш исходный выбор.</p></section>${controls()}<div class="cards">${card('A')}${card('B')}</div><div class="action-zone">${button('switch',b.eligible?'Найти план Б →':'Уточнить у площадки','primary')}${caution}</div>${integrations()}`;
- if(s==='switch') html=`${chrome(3)}<section class="intro"><span class="condition">Бассейн обязателен</span><h1>${b.eligible?'Есть план Б':'Замена не найдена'}</h1><p>${b.eligible?'Подходит по условию: две группы гостей сообщили, что бассейн открыт.':esc(b.reasons.join(' '))}</p></section>${controls()}<div class="detail-layout">${card('B',true)}<section>${caution}${b.eligible?button('save','Сохранить поездку','primary'):'<h3>Уточните у площадки</h3><p>Контакты демо-объекта не заданы.</p>'+button('compare','Вернуться к сравнению','primary')}<p class="hint">Только решение в демо. Это не бронь.</p></section></div>${integrations()}`;
- if(s==='saved') html=`${chrome(3)}<section class="intro"><div class="large-check">✓</div><h1>Чимган сохранён</h1><p class="lead">Нодира выбрала запасной вариант по сообщениям гостей сейчас и к приезду.</p><p class="notice">Сохранено только в этой демо-сессии. Бронирования и оплаты нет.</p>${state.trip.eta===660&&!state.rechecked?`<div class="jump">Следующий шаг — после визита. Демо перенесёт часы в 11:00.</div>${button('after','После визита · демо →','primary')}`:`<p class="notice">Поздний ETA отделён от визита в 11:00. Для стандартного показа нажмите «Сбросить».</p>`}${button('share','Текст для семейного чата')}${state.share?`<label>Ничего не отправлено<textarea readonly id="share-text">${esc(state.share)}</textarea></label>${button('copy','Скопировать текст')}${navigator.share?button('send','Отправить в чат…'):''}<p role="status" id="copy-note">${esc(state.copyNote)}</p>`:''}${button('compare','Повторно открыть сравнение')}</section>${integrations()}`;
- if(s==='visit') html=`${chrome(4)}<section class="intro"><span class="eyebrow">После визита · скачок времени в демо</span><h1>Бассейн был открыт?</h1><p class="lead">Нодира уже в Чимгане. Добавим её сообщение для следующей семьи.</p><div class="jump">Время в демо: <strong>10:00 → 11:00</strong><br>Один визит группы — один источник.</div>${button('confirm','Да, бассейн открыт','primary')}${button('closed','Закрыт')}${button('uncertain','Не могу подтвердить')}<p class="hint">Код B-1100 — одноразовая учебная проверка, в реальности код проверяет сервер.</p><p role="status">${esc(state.visitNote)}</p></section>`;
+ if(s==='switch') html=`${chrome(3)}<section class="intro"><span class="condition">Бассейн обязателен</span><h1>${b.eligible?'Есть план Б':'Замена не найдена'}</h1><p>${b.eligible?'Подходит по условию: две группы гостей сообщили, что бассейн открыт.':esc(b.reasons.join(' '))}</p></section>${controls()}<div class="detail-layout">${card('B',true)}<section>${caution}${b.eligible?button('save','Сохранить поездку','primary'):'<h3>Уточните у площадки</h3><p>Свяжитесь с площадкой до выезда.</p>'+button('compare','Вернуться к сравнению','primary')}<p class="hint">Это ещё не бронь.</p></section></div>${integrations()}`;
+ if(s==='saved') html=`${chrome(3)}<section class="intro"><div class="large-check">✓</div><h1>Чимган сохранён</h1><p class="lead">Нодира выбрала запасной вариант по сообщениям гостей сейчас и к приезду.</p><p class="notice">Сохранено на этом устройстве. Бронирования и оплаты нет.</p>${state.trip.eta===660&&!state.rechecked?`<div class="jump">После поездки подтвердите, что увидели на месте.</div>${button('after','Я на месте →','primary')}`:`<p class="notice">Поздний ETA отделён от визита в 11:00. Для стандартного показа нажмите «Сбросить».</p>`}${button('share','Текст для семейного чата')}${state.share?`<label>Ничего не отправлено<textarea readonly id="share-text">${esc(state.share)}</textarea></label>${button('copy','Скопировать текст')}${navigator.share?button('send','Отправить в чат…'):''}<p role="status" id="copy-note">${esc(state.copyNote)}</p>`:''}${button('compare','Повторно открыть сравнение')}</section>${integrations()}`;
+ if(s==='visit') html=`${chrome(4)}<section class="intro"><span class="eyebrow">Вы на месте</span><h1>Бассейн был открыт?</h1><p class="lead">Нодира уже в Чимгане. Добавим её сообщение для следующей семьи.</p><div class="jump">Время: <strong>10:00 → 11:00</strong><br>Один визит группы — один источник.</div>${button('confirm','Да, бассейн открыт','primary')}${button('closed','Закрыт')}${button('uncertain','Не могу подтвердить')}<p class="hint">Код B-1100 — одноразовая учебная проверка, в реальности код проверяет сервер.</p><p role="status">${esc(state.visitNote)}</p></section>`;
  if(s==='proof') html=`${chrome(4)}<section class="intro"><span class="eyebrow">Глазами следующей семьи</span><h1>Теперь данных больше</h1><p>Ваш визит поможет следующей семье.</p></section><div class="detail-layout">${card('B')}<section><div class="proof-count">${esc(b.assessment.count)} <span>разных подтверждения</span></div><p>Не баллы: один источник на группу.</p><div class="inline-complete" role="status">${esc(state.visitNote)}</div>${button('confirm','Подтвердить повторно')}<p class="hint" id="duplicate-note">Повтор не добавит четвёртый источник.</p>${caution}${button('reset','Начать заново · 10:00','primary')}</section></div>`;
  // Keep the native file inputs (including their private file handles) across a re-render.
  const inputs=Array.from(app.querySelectorAll('input[type=file]'));
@@ -275,7 +275,7 @@ app.addEventListener('click',async e=>{
  }
  if(action==='save'&&candidate().eligible){state.history.push({placeId:'B',at:state.trip.now,eta:state.trip.eta});state.stage='saved';}
  if(action==='after'&&state.trip.eta===660&&!state.rechecked){epoch++;state.busy=false;state.conditions=null;state.trip.now=660;state.stage='visit';render(false);await conditions();}
- if(action==='uncertain'){state.visitNote='Нет уверенности — голос не создан. Можно уточнить или сбросить демо.';}
+ if(action==='uncertain'){state.visitNote='Нет уверенности — голос не создан. Можно вернуться позже.';}
  if(action==='confirm'||action==='closed'){
   if(state.redeemed){state.visits?.redeem({code:'B-1100',placeId:'B',at:660,status:state.redeemed.report.status});const note=document.querySelector('#duplicate-note');if(note)note.textContent=`Уже учтено: по-прежнему ${candidate().assessment.count} разных подтверждения.`;return;}
   if(state.stage!=='visit')return;
@@ -298,16 +298,16 @@ app.addEventListener('click',async e=>{
  if(action==='conditions'||action==='weather-off'){state.weatherOff=action==='weather-off';const token=epoch;await conditions();if(token!==epoch)return;}
  if(action==='new-terms'){state.snapshot=null;state.promiseNote='';}
  if(action==='terms'){
-  try {state.snapshot=modules.promise?.lockPromise({placeId:'B',service:state.trip.service,total:720000,currency:state.trip.currency,at:state.trip.now,terms:{condition:'Бассейн открыт, вся группа, сборы включены · демо',from:state.trip.eta,to:state.trip.eta+60,remedy:'replace_or_refund'}})??null;state.promiseNote=state.snapshot?'Условия сохранены · демо':'Модуль условий недоступен.';}
+  try {state.snapshot=modules.promise?.lockPromise({placeId:'B',service:state.trip.service,total:720000,currency:state.trip.currency,at:state.trip.now,terms:{condition:'Бассейн открыт, вся группа, сборы включены',from:state.trip.eta,to:state.trip.eta+60,remedy:'replace_or_refund'}})??null;state.promiseNote=state.snapshot?'Условия сохранены':'Модуль условий недоступен.';}
   catch {state.promiseNote='Не удалось сохранить условия.';}
  }
  if(['reserve','claim','approve','reject','replace','refund'].includes(action)){
-  try {if(!state.snapshot)throw new RangeError();state.snapshot=modules.promise.transition(state.snapshot,{type:action,note:action==='claim'?'Бассейн закрыт в указанное время.':'Демо · смоделированный ответ'});state.promiseNote='Состояние изменено только в симуляции. Реальных платежей нет.';}
+  try {if(!state.snapshot)throw new RangeError();state.snapshot=modules.promise.transition(state.snapshot,{type:action,note:action==='claim'?'Бассейн закрыт в указанное время.':'Ответ партнёра'});state.promiseNote='Состояние изменено только в симуляции. Реальных платежей нет.';}
   catch {state.promiseNote='Переход недоступен: сначала условия → бронь → обращение → ответ партнёра.';}
  }
  if(action==='share'){state.copyNote='';
   const url=new URL(location.href);url.hash='compare';url.search='';url.searchParams.set('eta',String(state.trip.eta));
-  state.share=`Демо · данные условные. Обновлено ${time(state.trip.now)} Asia/Tashkent. Приезд ${time(state.trip.eta)}. Чимган B: ${words[candidate().assessment.current]}. Перепроверьте при открытии: Это не бронь и не гарантия. Ссылка (при открытии пересчитаем): ${url.href}`;
+  state.share=`TripGuard. Обновлено ${time(state.trip.now)} Asia/Tashkent. Приезд ${time(state.trip.eta)}. Чимган B: ${words[candidate().assessment.current]}. Перепроверьте при открытии: Это не бронь и не гарантия. Ссылка (при открытии пересчитаем): ${url.href}`;
  }
  if(action==='copy'){
   try{await navigator.clipboard.writeText(state.share);state.copyNote='Скопировано. Вставьте текст в семейный чат.';}

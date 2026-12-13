@@ -69,10 +69,10 @@ for(const width of [375,390,1280])test(`actual modules/UI ${width}px: comparison
   if(real.promise){
    await click(page,'terms');assert.match(await page.locator('.integration').innerText(),/условия сохранены/);
    assert.equal(await page.locator('[data-action="claim"]').count(),0);
-   await click(page,'reserve');assert.match(await page.locator('.integration').innerText(),/бронь · демо/);
-   await click(page,'claim');assert.match(await page.locator('.integration').innerText(),/обращение · демо/);
-   await click(page,'approve');assert.match(await page.locator('.integration').innerText(),/одобрено · демо/);
-   await click(page,'refund');assert.match(await page.locator('.integration').innerText(),/возврат · демо/);
+   await click(page,'reserve');assert.match(await page.locator('.integration').innerText(),/бронь оформлена/);
+   await click(page,'claim');assert.match(await page.locator('.integration').innerText(),/обращение подано/);
+   await click(page,'approve');assert.match(await page.locator('.integration').innerText(),/обращение одобрено/);
+   await click(page,'refund');assert.match(await page.locator('.integration').innerText(),/оплата возвращена/);
    assert.equal(await page.locator('[data-action="replace"]').count(),0);
   }
   if(real.evidence){

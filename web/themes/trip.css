@@ -147,3 +147,10 @@ input::file-selector-button { cursor:pointer; margin-right:10px; }
   .site.signal .brand { font-size:20px; }
   .site.sweet .home-header .brand { font-size:24px; }
 }
+/* Taller, photo-first place cards. */
+.place { height:clamp(190px,26vh,260px); padding:22px 26px; }
+.place:after { background:linear-gradient(180deg,#00191d00 35%,#001a1fd9); }
+.place h2 { font-size:clamp(30px,2.7vw,40px); }
+.place img { transition:transform .7s ease; }
+.card:hover .place img { transform:scale(1.04); }
+@media(max-width:740px) { .cards .place { height:120px; padding:10px; } .detail-layout .place { height:200px; } }
