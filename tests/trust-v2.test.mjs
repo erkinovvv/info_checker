@@ -3,122 +3,119 @@ import test from 'node:test';
 import { assess, decide } from '../web/trust.mjs';
 import { createDemoVisits } from '../web/visits.mjs';
 
-const guest = (sourceId, at, status = 'open') => ({ sourceId, at, status, verified: true });
-const A = [guest('a1', 562, 'closed'), guest('a2', 590, 'closed')];
-const B = [guest('b1', 575), guest('b2', 595)];
-const full = { photo: 100, integrity: 100 };
+const report = (sourceId, at, status = 'open') => ({ sourceId, at, status, verified: true });
+const a = [report('a1', 562, 'closed'), report('a2', 590, 'closed')];
+const b = [report('b1', 575), report('b2', 595)];
 
-test('10:00 → 11:00: independent groups, Russian explanations and current-data scores', () => {
-  for (const [reports, status, score, age] of [[A, 'closed', 72, 38], [B, 'open', 77, 25]]) {
-    const { reasons, ...result } = assess(reports, 600, 660);
-    assert.deepEqual(result, { current: status, atArrival: status, count: 2, arrivalCount: 2, score });
+test('В 10:00 Чарвак закрыт, Чимган открыт; к 11:00 у обоих остаётся по две группы', () => {
+  for (const [reports, status, score] of [[a, 'closed', 72], [b, 'open', 77]]) {
     assert.equal(decide(reports, 600), status);
-    assert.ok(Array.isArray(reasons));
-    assert.match(reasons.join(' '), /групп/i);
-    assert.match(reasons.join(' '), new RegExp(`${age} мин`));
-    assert.match(reasons.join(' '), /65\/100/);
+    const { reasons, ...result } = assess(reports, 600, 660);
+    assert.deepEqual(result, {
+      current: status, atArrival: status, count: 2, arrivalCount: 2, score,
+    });
+    assert.ok(reasons.length > 0 && reasons.every(reason => typeof reason === 'string' && /[а-я]/i.test(reason)));
   }
+  const why = assess(b, 600, 660).reasons.join(' ');
+  assert.match(why, /25 мин/);
+  assert.match(why, /65\/100/);
+  assert.match(why, /нет данных/i);
 });
 
-test('optional weights exclude missing values but include zero; round only the final score', () => {
-  for (const [evidence, expected, coverage] of [
-    [full, 85, 100],
-    [{ photo: 0, integrity: null }, 59, 85],
-    [{ integrity: 0 }, 62, 80],
-    [{ photo: 0, integrity: 0 }, 50, 100],
-    [{ photo: '100', integrity: NaN }, 77, 65],
-    [{ photo: -1, integrity: 101, commission: 10000, total: 720000 }, 77, 65],
-    [null, 77, 65],
-  ]) {
-    const { score, reasons } = assess(B, 600, 700, evidence);
-    assert.equal(score, expected);
-    assert.ok(reasons.join(' ').includes(`${coverage}/100`));
+test('Возраст 120 минут включён, 121 минута исключена, в том числе на краях дня', () => {
+  for (const now of [120, 600, 1439]) {
+    const pair = [report('x', now - 120), report('y', now - 10)];
+    assert.equal(decide(pair, now), 'open');
+    assert.equal(assess(pair, now, now).score, 46);
+    assert.equal(decide([report('x', now - 121), pair[1]], now), 'unknown');
   }
-  assert.equal(assess([guest('x', 590), guest('y', 600)], 600, 600).score, 81);
+  assert.equal(assess([report('x', 0), report('y', 0)], 0, 120).atArrival, 'open');
 });
 
-test('fresh unanimous closure can score 100; group contribution saturates at three', () => {
-  const reports = ['x', 'y', 'z'].map(id => guest(id, 600, 'closed'));
-  assert.equal(assess(reports, 600, 660).score, 100);
-  const result = assess([...reports, guest('w', 480, 'closed')], 600, 660, full);
-  assert.equal(result.current, 'closed');
-  assert.equal(result.score, 100);
-  assert.equal(result.count, 4);
-  assert.equal(result.arrivalCount, 3);
-});
-
-test('120 minutes inclusive, then unknown; boundaries of the demo day', () => {
-  const reports = [guest('x', 0), guest('y', 120)];
-  assert.equal(assess(reports, 120, 120).score, 46);
-  assert.equal(assess(reports, 120, 121).atArrival, 'unknown');
-  assert.equal(assess(reports, 121, 121, full).score, null);
-  assert.equal(assess([guest('x', 1439), guest('y', 1439)], 1439, 1439).atArrival, 'open');
-});
-
-test('invalid reports, clock or group cannot establish an open status', () => {
-  for (const rows of [null, [], {}, [null, undefined]]) {
-    assert.equal(assess(rows, 600, 660).count, 0);
-  }
-  for (const now of [null, '600', 600.1, -1, 1440, NaN]) {
-    assert.equal(assess(B, now, 660).count, 0);
-    assert.equal(decide(B, now), 'unknown');
-  }
-  for (const row of [
-    guest(' ', 600), guest(1, 600), guest('x', 600, 'unknown'), guest('x', 600, null),
-    guest('x', '600'), guest('x', 590.5), guest('x', 601), guest('x', 479),
-    { ...B[1], verified: false }, { ...B[1], verified: 1 }, { ...B[1], verified: 'true' },
-    B[0], guest(' b1 ', 600), null,
-  ]) {
-    const result = assess([B[0], row], 600, 660, full);
-    assert.equal(result.count, 1);
+test('Нет двух источников или неверное время проверки — нет статуса и балла', () => {
+  for (const reports of [null, undefined, 'open', {}, [], [null], [b[0]], [b[0], b[0]]]) {
+    const result = assess(reports, 600, 660, { photo: 100, integrity: 100 });
     assert.equal(result.current, 'unknown');
     assert.equal(result.atArrival, 'unknown');
     assert.equal(result.score, null);
+    assert.match(result.reasons.join(' '), /групп/i);
   }
-  assert.equal(assess([guest('x', -1), guest('y', 0)], 0, 0).count, 1);
-});
-
-test('latest valid report per trimmed ID wins, with ties settled by input order, without mutation', () => {
-  const rows = Object.freeze([
-    ...B, guest(' b1 ', 599, 'closed'), guest('b1', 580), guest('b1', 600, 'maybe'),
-  ].map(Object.freeze));
-  assert.equal(assess(rows, 600, 660).current, 'conflict');
-  const result = assess([...rows, guest('b1', 599)], 600, 660);
-  assert.equal(result.current, 'open');
-  assert.equal(result.count, 2);
-  assert.equal(result.score, 83);
-});
-
-test('ETA filters known reports only; b4 starts counting at 10:10, not at 10:00', () => {
-  const rows = [...B, guest('b4', 610), guest('b3', 660)];
-  for (const eta of [695, 696, 700]) {
-    const result = assess(rows, 600, eta);
-    assert.equal(result.count, 2);
-    assert.equal(result.current, 'open');
-    assert.equal(result.arrivalCount, eta === 695 ? 2 : 1);
-    assert.equal(result.atArrival, eta === 695 ? 'open' : 'unknown');
-    if (eta > 695) assert.match(result.reasons.join(' '), /к приезду.*не хватит/i);
-  }
-  const updated = assess(rows, 610, 700);
-  assert.equal(updated.count, 3);
-  assert.equal(updated.arrivalCount, 2);
-  assert.equal(updated.atArrival, 'open');
-  assert.equal(updated.score, 95);
-});
-
-test('2:1 remains a current conflict even if the dissenting report expires before arrival', () => {
-  for (const [at, eta, expected] of [[610, 700, 'conflict'], [565, 695, 'open']]) {
-    const result = assess([...B, guest('b4', at, 'closed')], 610, eta, full);
-    assert.equal(result.current, 'conflict');
-    assert.equal(result.atArrival, expected);
+  for (const now of [null, -1, 1440, '600', NaN, 600.5]) {
+    const result = assess(b, now, 660);
+    assert.equal(decide(b, now), 'unknown');
+    assert.equal(result.count, 0);
+    assert.equal(result.arrivalCount, 0);
     assert.equal(result.score, null);
-    assert.match(result.reasons.join(' '), /расход|конфликт/i);
   }
 });
 
-test('invalid ETA explains missing arrival data without changing current status or score', () => {
-  for (const eta of [599, 1440, 660.5, '660', null, undefined]) {
-    const result = assess(B, 600, eta);
+test('Неверные и неподтверждённые записи не добавляют группу и не меняют её ответ', () => {
+  const expected = assess(b, 600, 660);
+  for (const id of ['b1', 'new']) {
+    const other = report(id, 600, 'closed');
+    for (const invalid of [
+      null, 1, {}, { ...other, verified: 1 }, { ...other, verified: false },
+      { ...other, sourceId: 12 }, { ...other, sourceId: ' \t ' },
+      { ...other, status: 'unknown' }, { ...other, status: undefined },
+      { ...other, at: 601 }, { ...other, at: 599.5 }, { ...other, at: '600' },
+    ]) {
+      assert.deepEqual(assess([...b, invalid], 600, 660), expected);
+    }
+  }
+  assert.equal(decide([report('x', -1), report('y', 0)], 0), 'unknown');
+});
+
+test('Один визит — один ответ: trim по краям, регистр и внутренние пробелы значимы', () => {
+  const rows = [report(' b1 ', 591), report('b1', 590), report('b1', 590)];
+  assert.equal(assess(rows, 600, 660).count, 1);
+  assert.equal(decide(rows, 600), 'unknown');
+  assert.equal(assess([...rows, report('B1', 600), report('b 1', 600)], 600, 660).count, 3);
+});
+
+test('Побеждает поздний валидный ответ; при равенстве времени — последний в массиве', () => {
+  const newer = report('b1', 596, 'closed');
+  const rows = Object.freeze([newer, ...b].map(Object.freeze));
+  assert.equal(decide(rows, 600), 'conflict');
+  assert.deepEqual(assess(rows, 600, 700), assess([...rows].reverse(), 600, 700));
+  const correction = report(' b1 ', 596);
+  assert.equal(decide([...rows, correction], 600), 'open');
+  assert.equal(decide([correction, ...rows], 600), 'conflict');
+  assert.equal(assess([b[0], newer], 600, 660).count, 1);
+});
+
+test('Спор 1:1 или 2:1 не решается большинством, высокой оценкой фото или таймером', () => {
+  const dissent = report('x', 480, 'closed');
+  for (const reports of [[b[0], dissent], [...b, dissent], [dissent, ...b]]) {
+    const result = assess(reports, 600, 600, { photo: 100, integrity: 100 });
+    assert.equal(result.current, 'conflict');
+    assert.equal(result.atArrival, 'conflict');
+    assert.equal(result.score, null);
+  }
+  const later = assess([...b, dissent], 600, 601);
+  assert.equal(later.current, 'conflict');
+  assert.equal(later.atArrival, 'open');
+  assert.equal(later.score, null);
+  assert.match(later.reasons.join(' '), /не рекомендуем/i);
+});
+
+test('TripGuard: ETA не меняет оценку сейчас; второй источник теряется в 11:36', () => {
+  for (const [eta, status, count] of [
+    [695, 'open', 2], [696, 'unknown', 1], [700, 'unknown', 1],
+    [715, 'unknown', 1], [716, 'unknown', 0],
+  ]) {
+    const result = assess(b, 600, eta);
+    assert.equal(result.current, 'open');
+    assert.equal(result.count, 2);
+    assert.equal(result.score, 77);
+    assert.equal(result.atArrival, status);
+    assert.equal(result.arrivalCount, count);
+    if (count < 2) assert.match(result.reasons.join(' '), /к приезду данных не хватит/i);
+  }
+});
+
+test('Поездка в прошлое, за полночь или неточный ETA не отменяют текущий статус', () => {
+  for (const eta of [599, 1440, null, '660', 660.5, NaN, undefined]) {
+    const result = assess(b, 600, eta);
     assert.equal(result.current, 'open');
     assert.equal(result.score, 77);
     assert.equal(result.atArrival, 'unknown');
@@ -127,26 +124,89 @@ test('invalid ETA explains missing arrival data without changing current status 
   }
 });
 
-test('demo visit: invalid attempts do not spend the code, repeat fails, reset allows closure', () => {
-  const visits = createDemoVisits();
-  const valid = { code: 'B-1100', placeId: 'B', at: 660, status: 'open' };
-  for (const attempt of [
-    null, {}, { ...valid, code: 'other', verified: true }, { ...valid, placeId: 'A' },
-    { ...valid, status: 'unknown' }, { ...valid, at: 659 }, { ...valid, at: '660' },
-  ]) {
-    const failure = visits.redeem(attempt);
-    assert.equal(failure.ok, false);
-    assert.equal(failure.report, null);
-    assert.match(failure.reason, /[а-я]/i);
+test('Будущие b3 и b4 не помогают. В 10:10 учитываем только ответ b4 и старые группы', () => {
+  for (const status of ['open', 'closed']) {
+    const withRecheck = [...b, report('b4', 610, status), report('b3', 660)];
+    assert.deepEqual(assess(withRecheck, 600, 700), assess(b, 600, 700));
+    const result = assess(withRecheck, 610, 700);
+    const expected = status === 'open' ? 'open' : 'conflict';
+    assert.equal(result.count, 3);
+    assert.equal(result.arrivalCount, 2);
+    assert.equal(result.current, expected);
+    assert.equal(result.atArrival, expected);
+    assert.equal(result.score, status === 'open' ? 95 : null);
   }
-  const result = visits.redeem({ ...valid, sourceId: 'other', verified: false });
+});
+
+test('Балл за данные, а не за открытие: три группы могут надёжно сообщить о закрытии', () => {
+  const closed = ['x', 'y', 'z'].map(id => report(id, 600, 'closed'));
+  const result = assess(closed, 600, 721);
+  assert.equal(result.current, 'closed');
+  assert.equal(result.atArrival, 'unknown');
+  assert.equal(result.score, 100);
+  assert.equal(assess([...closed, report('w', 600, 'closed')], 600, 600).score, 100);
+});
+
+test('Веса: ноль известен, пропуски и неверные метрики исключены, цена не участвует', () => {
+  for (const [evidence, score, coverage] of [
+    [null, 77, 65], [{ photo: null, integrity: null }, 77, 65],
+    [{ photo: 100, integrity: 100 }, 85, 100],
+    [{ photo: 100, integrity: 0 }, 70, 100], [{ photo: 0, integrity: 100 }, 65, 100],
+    [{ integrity: 100 / 3 }, 68, 80],
+    [{ photo: 0 }, 59, 85], [{ integrity: 0 }, 62, 80],
+    [{ photo: 0, integrity: 0 }, 50, 100],
+    [{ photo: -1, integrity: 101 }, 77, 65],
+    [{ photo: '100', integrity: NaN, total: 720000, commission: 10000 }, 77, 65],
+  ]) {
+    const result = assess(b, 600, 660, evidence);
+    assert.equal(result.score, score);
+    assert.ok(result.reasons.join(' ').includes(`${coverage}/100`));
+  }
+});
+
+test('Округляется только итог, свежесть берётся у второй группы, не у второго клика', () => {
+  const rows = [report('x', 596), report('y', 598), report('y', 600)];
+  const result = assess(rows, 600, 660);
+  assert.equal(result.score, 83);
+  assert.match(result.reasons.join(' '), /4 мин/);
+});
+
+const request = { code: 'B-1100', placeId: 'B', at: 660, status: 'open' };
+
+test('Ошибки формы не расходуют код. Группу и подтверждение задаёт не форма', () => {
+  const visits = createDemoVisits();
+  for (const input of [
+    null, undefined, { verified: true }, { ...request, code: 'A-1100', verified: true },
+    { ...request, placeId: 'A' }, { ...request, at: 659 }, { ...request, at: 661 },
+    { ...request, at: '660' }, { ...request, status: 'unknown' },
+  ]) {
+    const result = visits.redeem(input);
+    assert.deepEqual(result, { ok: false, report: null, reason: result.reason });
+    assert.match(result.reason, /[а-я]/i);
+  }
+  const result = visits.redeem({ ...request, sourceId: 'other', verified: false });
   assert.equal(result.ok, true);
-  assert.deepEqual(result.report, guest('b3', 660));
-  assert.equal(assess([...B, result.report], 660, 660).count, 3);
-  const repeat = visits.redeem(valid);
-  assert.equal(repeat.ok, false);
-  assert.equal(repeat.report, null);
-  assert.match(repeat.reason, /[а-я]/i);
-  const reset = createDemoVisits().redeem({ ...valid, status: 'closed' });
-  assert.deepEqual(reset.report, guest('b3', 660, 'closed'));
+  assert.deepEqual(result.report, report('b3', 660));
+  assert.equal(typeof result.reason, 'string');
+});
+
+test('Подтверждение Нодиры даёт третью группу один раз, сброс начинает новое демо', () => {
+  const visits = createDemoVisits();
+  const first = visits.redeem(request);
+  const second = visits.redeem({ ...request, status: 'closed' });
+  assert.equal(second.ok, false);
+  assert.equal(second.report, null);
+  assert.match(second.reason, /уже/i);
+  const rows = [...b, first.report];
+  assert.equal(assess(rows, 660, 660).count, 3);
+  assert.equal(assess([...rows, first.report], 660, 660).count, 3);
+  assert.equal(decide(rows, 715), 'open');
+  assert.equal(decide(rows, 716), 'unknown');
+
+  const reset = createDemoVisits();
+  const closed = reset.redeem({ ...request, status: 'closed' });
+  assert.equal(closed.ok, true);
+  assert.deepEqual(closed.report, report('b3', 660, 'closed'));
+  assert.equal(assess([...b, closed.report], 660, 660).current, 'conflict');
+  assert.equal(visits.redeem(request).ok, false);
 });
