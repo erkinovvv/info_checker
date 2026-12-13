@@ -7,6 +7,11 @@
 /* Shared compact provenance; availability, not candidate identity, controls green. */
 .provenance{font-size:11px;line-height:1.3;color:var(--muted);margin:7px 0 0}
 .candidate.neutral{border-color:var(--line)}
+.example-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.example-pair img{width:100%;border-radius:12px}
+.integration .secondary+.secondary{margin-left:6px}
+.integration button:disabled{opacity:.6}
+#pilot-link{font-size:13px;color:var(--blue)}
 .decision .caption{margin-bottom:0}
 /* Phone demo: every decision and its evidence fit a 390 × 844 viewport. */
 @media(max-width:700px){
@@ -66,7 +71,7 @@
 /* TripGuard keeps the existing visual tokens and cards. */
 .trip-controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:16px 0}.trip-controls .secondary{width:auto;margin:0}.integration{padding:18px 0;max-width:700px}.integration h3{margin-top:26px}.integration label,label:has(textarea){display:block;margin:14px 0}input[type=file],textarea,select{font:inherit;max-width:100%;color:var(--ink)}input[type=file]{display:block;margin-top:8px;width:100%}textarea{display:block;width:100%;min-height:95px;border:1px solid var(--line);padding:10px;border-radius:10px;resize:vertical}details{margin:15px 0;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:650;padding:8px 0}summary:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #bc7800;outline-offset:4px}.why{font-size:13px;padding-left:20px;color:var(--muted)}.integration .secondary{margin:10px 0}.card,.detail-layout>*,.cards>*{min-width:0}.status,.notice,.jump{overflow-wrap:anywhere}
 /* Both columns remain visible; v1's hidden evidence is not acceptable in v2. */
-main[data-stage="compare"] .cards .candidate .reports,main[data-stage="compare"] .cards .promise{display:block}
+main[data-stage="compare"] .cards .card .reports,main[data-stage="compare"] .cards .card .promise{display:block}
 @media(max-width:600px){
  main[data-stage="compare"] .cards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
  main[data-stage="compare"] .intro{margin:6px 0 10px}

@@ -62,6 +62,8 @@ for(const width of [375,390,1280])test(`actual modules/UI ${width}px: comparison
   if(width===390)await page.screenshot({path:`${out}/01-compare.png`,fullPage:true});
   // Available integrations are exercised even without trust v2 or visits.
   await details(page);
+  assert.equal(await page.getByText('Узнать погоду к приезду').count(),1);
+  assert.equal(await page.locator('.cards .card').last().getByText(/77\/100/).isVisible(),true);
   if(real.conditions){assert.match(await page.locator('.integration').innerText(),/Очередь B · 12 минут · 3 групп/);assert.match(await page.locator('.integration').innerText(),/24 °C/);}
   await click(page,'weather-off');assert.match(await page.locator('.integration').innerText(),/Погода · нет данных/);
   if(real.promise){
@@ -74,6 +76,7 @@ for(const width of [375,390,1280])test(`actual modules/UI ${width}px: comparison
    assert.equal(await page.locator('[data-action="replace"]').count(),0);
   }
   if(real.evidence){
+   if(width===375)await page.evaluate(()=>{window.createImageBitmap=undefined;});
    await page.locator('#advertised').setInputFiles(new URL('../web/assets/evidence/ridge0.webp',import.meta.url).pathname);
    await page.locator('#guest').setInputFiles(new URL('../web/assets/evidence/ridge1.webp',import.meta.url).pathname);
    await page.locator('#archive').setInputFiles(new URL('../web/assets/evidence/lanes0.webp',import.meta.url).pathname);

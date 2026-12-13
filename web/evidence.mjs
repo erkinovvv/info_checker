@@ -61,9 +61,52 @@ function imageType(bytes) {
   return null;
 }
 
+// A small compressed photograph can still require hundreds of MB when decoded.
+function pixelCount(bytes,type) {
+  const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  if (type === 'image/png' && bytes.length >= 24) return data.getUint32(16)*data.getUint32(20);
+  if (type === 'image/webp' && bytes.length >= 30) {
+    const kind = String.fromCharCode(...bytes.slice(12,16));
+    const u24 = i => data.getUint16(i,true) + bytes[i+2]*65536;
+    if (kind === 'VP8X') return (1+u24(24))*(1+u24(27));
+    if (kind === 'VP8 ') return (data.getUint16(26,true)&16383)*(data.getUint16(28,true)&16383);
+    if (kind === 'VP8L') {
+      const size = data.getUint32(21,true);
+      return ((size&16383)+1)*(((size>>>14)&16383)+1);
+    }
+  }
+  if (type === 'image/jpeg') {
+    // Skip metadata segments until the JPEG start-of-frame marker.
+    for (let i=2; i+9<=bytes.length && bytes[i]===255;) {
+      const marker = bytes[i+1];
+      if (marker===255) { i++; continue; }
+      if (marker>=192 && marker<=207 && ![196,200,204].includes(marker)) {
+        return data.getUint16(i+5)*data.getUint16(i+7);
+      }
+      const length=data.getUint16(i+2);
+      if (length<2 || marker===218) break;
+      i+=length+2;
+    }
+  }
+  return 0;
+}
+
+export async function decodePhoto(blob, options) {
+  if (globalThis.createImageBitmap) return createImageBitmap(blob,options);
+  const image = new Image();
+  const url = URL.createObjectURL(blob);
+  try {
+    image.src=url;
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 // Average 8×8 cells before comparing neighbours, to suppress resize noise.
 async function dHash(blob) {
-  const bitmap = await createImageBitmap(blob, { resizeWidth: 72, resizeHeight: 64, resizeQuality: 'high' });
+  const bitmap = await decodePhoto(blob, { resizeWidth: 72, resizeHeight: 64, resizeQuality: 'high' });
   try {
     const canvas = document.createElement('canvas');
     canvas.width = 72;
@@ -86,7 +129,7 @@ async function dHash(blob) {
     }
     return bits;
   } finally {
-    bitmap.close();
+    bitmap.close?.();
   }
 }
 
@@ -96,17 +139,26 @@ function hamming(left, right) {
   return count;
 }
 
+export async function photoInputError(blob) {
+  if (!(blob instanceof Blob) || !blob.size) return 'нет файла.';
+  if (blob.size > MAX_BYTES) return 'размер больше 8 МиБ.';
+  const type = imageType(new Uint8Array(await blob.slice(0, 12).arrayBuffer()));
+  if (!type || (blob.type && type !== blob.type)) return 'нужен PNG, JPEG или WebP с верной подписью.';
+  const pixels = pixelCount(new Uint8Array(await blob.slice(0,type==='image/jpeg'?blob.size:32).arrayBuffer()),type);
+  if (!pixels) return 'не удалось прочитать размеры изображения.';
+  if (pixels>24000000) return 'изображение больше 24 мегапикселей.';
+  if (!globalThis.document || (!globalThis.createImageBitmap && !globalThis.Image)) return 'нужен браузер с декодером изображений.';
+  return null;
+}
+
 async function fingerprint(blob, label, reasons, needDigest = true) {
   function reject(message) {
     reasons.push(`${label}: ${message}`);
     return null;
   }
-  if (!(blob instanceof Blob) || !blob.size) return reject('нет файла.');
-  if (blob.size > MAX_BYTES) return reject('размер больше 8 МиБ.');
   try {
-    const type = imageType(new Uint8Array(await blob.slice(0, 12).arrayBuffer()));
-    if (!type || (blob.type && type !== blob.type)) return reject('нужен PNG, JPEG или WebP с верной подписью.');
-    if (!globalThis.createImageBitmap || !globalThis.document) return reject('нужен браузер с декодером изображений.');
+    const error = await photoInputError(blob);
+    if (error) return reject(error);
     const hash = await dHash(blob);
     let sha256 = null;
     if (needDigest && globalThis.crypto?.subtle) {

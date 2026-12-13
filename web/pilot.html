@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2458db">
+  <title>Plan B — бассейн сейчас</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="./" class="brand" aria-label="Plan B — в начало"><img src="assets/mark.svg" width="32" height="32" alt="">Plan B</a>
+    <a href="./" class="text-button">← В начало</a>
+  </header>
+  <main>
+    <section class="intro">
+      <span class="eyebrow">Пилот · Ташкентская область</span>
+      <h1>Бассейн открыт сейчас?</h1>
+      <p id="offline" role="status">Пилот не подключён</p>
+      <noscript>Для проверки включите JavaScript.</noscript>
+    </section>
+    <div id="pilot" hidden>
+      <div class="trip-controls">
+        <label>Площадка <select id="place">
+          <option value="B">Чимган B</option>
+          <option value="A">Чарвак A</option>
+        </select></label>
+        <button class="secondary" id="refresh">Обновить</button>
+      </div>
+      <div class="cards">
+        <section class="card">
+          <div class="card-body">
+            <h2>Что сообщают гости</h2>
+            <div id="summary" class="status unknown" role="status">Загружаем сообщения…</div>
+            <p class="hint">Учитываем сообщения за последние 120 минут. Для вывода нужны совпадающие ответы хотя бы двух разных групп и ни одного возражения.</p>
+            <ul class="reports" id="reports" style="overflow-wrap:anywhere" aria-label="Сообщения гостей"></ul>
+            <p class="caption">Время Ташкента · обновляем каждые 30 секунд</p>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-body">
+            <h2>Вы у бассейна?</h2>
+            <p>Один ответ от группы. Код выдаёт оператор на месте, он действует 15 минут.</p>
+            <form class="integration" autocomplete="off">
+              <label>Одноразовый код<br>
+                <input id="code" type="password" required minlength="16" maxlength="16" pattern="[0-9a-fA-F]{16}" autocomplete="one-time-code" placeholder="16 символов">
+              </label>
+              <label>Сейчас бассейн
+                <select id="status" required>
+                  <option value="">Выберите ответ</option>
+                  <option value="open">Открыт</option>
+                  <option value="closed">Закрыт</option>
+                </select>
+              </label>
+              <label>Публичный отзыв · необязательно
+                <textarea id="review" maxlength="240" aria-describedby="privacy" placeholder="Например, вода тёплая"></textarea>
+              </label>
+              <p id="privacy" class="notice">Одна строка до 240 символов. Не указывайте имена, контакты, адреса, коды и другие личные данные.</p>
+              <button class="primary" type="submit">Отправить сообщение</button>
+              <p id="result" role="status"></p>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer>Код подтверждает право отправить сообщение, а не работу бассейна. Статус может измениться к приезду.</footer>
+  <script type="module" src="pilot-page.mjs"></script>
+</body>
+</html>
