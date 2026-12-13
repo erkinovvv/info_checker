@@ -11,11 +11,12 @@
 <body>
   <header class="topbar">
     <a href="./" class="brand" aria-label="Plan B — в начало"><img src="assets/mark.svg" width="32" height="32" alt="">Plan B</a>
+    <a id="pilot-link" href="./pilot.html" hidden>Отзывы гостей</a>
     <button id="reset" class="text-button">↺ Сбросить</button>
   </header>
   <main id="app" tabindex="-1">
     <noscript>Для демонстрации включите JavaScript.</noscript>
-    <section class="intro"><span class="eyebrow">Демо · данные условные</span><h1>Загружаем сценарий</h1><p>Если экран не меняется, рядом с app.js должен быть настоящий модуль trust.mjs с экспортом decide.</p></section>
+    <section class="intro"><span class="eyebrow">Демо · данные условные</span><h1>Загружаем сценарий</h1><p>Если экран не меняется, проверьте доступность app.js. Интеграции TripGuard загружаются отдельно; без них рекомендации не выдаются.</p></section>
   </main>
   <footer>Ташкентская область · объекты и события условные.<br>Никаких платежей, гарантий или реальной брони.</footer>
   <script type="module" src="app.js"></script>
