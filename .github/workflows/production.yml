@@ -1,0 +1,75 @@
+name: Plan B / Production
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event.action != 'closed' || github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --test
+      - name: Check that the site renders with its real browser modules
+        run: |
+          python3 -m http.server 8138 --bind 127.0.0.1 --directory web &
+          trap 'kill "$!"' EXIT
+          curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:8138/ -o /dev/null
+          google-chrome --headless --disable-gpu --dump-dom http://127.0.0.1:8138/ > "$RUNNER_TEMP/start.html"
+          grep -q 'data-action="compare"' "$RUNNER_TEMP/start.html"
+
+  deploy:
+    needs: check
+    # A merged PR has ref refs/heads/main. Direct pushes and unmerged PRs never publish.
+    if: github.event.action == 'closed' && github.event.pull_request.merged && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: lumora-production
+      cancel-in-progress: false
+    env:
+      VERCEL_PROJECT_ID: prj_H3MZIoDTqbat9bSKXNQcp45Vrqhu
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install pinned Vercel CLI
+        run: npm install --prefix "$RUNNER_TEMP/cli" --no-audit --no-fund vercel@69.1.0
+      - name: Skip a superseded release
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$latest" == "$GITHUB_SHA" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main has moved; not publishing an older version"
+          fi
+      - uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        if: steps.head.outputs.current == 'true'
+        with:
+          team: team_mFs9XZ0ra8at7jqsdfASTP9z
+      - name: Publish web/ to lumora-info-checker
+        if: steps.head.outputs.current == 'true'
+        working-directory: web
+        run: '"$RUNNER_TEMP/cli/node_modules/.bin/vercel" deploy --prod --yes --scope erkinovv13-7573s-projects'
