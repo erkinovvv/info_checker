@@ -12,34 +12,42 @@ const steps = [
 ];
 
 const questions = [
-  ['Откуда берутся сведения?', 'В демо визиты и время заданы заранее. За последние 120 минут учитывается не больше одного сообщения от каждой группы.'],
+  ['Откуда берутся сведения?', 'Сообщения оставляют гости после подтверждённого визита. За последние 120 минут учитывается не больше одного сообщения от каждой группы.'],
   ['Что, если гости не согласны?', 'Не выбираем большинство. Даже при двух голосах против одного покажем расхождение и не предложим поездку. Если групп меньше двух, данных мало. Это не значит, что бассейн закрыт.'],
   ['Бассейн точно будет открыт к приезду?', 'Гарантии нет. TripGuard проверяет, останутся ли сообщения достаточно свежими. Укажите время приезда на экране сравнения. Если данных мало, запросите перепроверку.'],
-  ['Сохранение поездки — это бронь?', 'Нет. Выбор сохраняется только на время этой демонстрации. Мы не бронируем места и не принимаем оплату.'],
+  ['Сохранение поездки — это бронь?', 'Нет. Выбор сохраняется на вашем устройстве. Мы не бронируем места и не принимаем оплату.'],
+];
+
+const rules = [
+  ['1', 'визит — один голос', 'Код выдают на месте, и он срабатывает один раз. Повторный ответ той же группы голос не добавляет.'],
+  ['2', 'группы — минимум', 'Статус появляется, когда совпали ответы двух разных групп. Если их меньше, пишем «данных мало», а не «закрыто».'],
+  ['120', 'минут свежести', 'Более старые сообщения не учитываем — ни сейчас, ни на время вашего приезда.'],
+  ['0', 'решений большинством', 'Одно возражение останавливает рекомендацию. Спор показываем как спор.'],
 ];
 
 export const icon = (name, size = 20, cls = '') =>
   `<svg class="icon ${cls}" aria-hidden="true" width="${size}" height="${size}"><use href="/assets/icons.svg#${name}"></use></svg>`;
 
 const brand = `<span class="brand">
-  <svg viewBox="0 0 52 40" width="46" height="36" aria-hidden="true">
-    <circle cx="36.3" cy="8.2" r="6.3" fill="var(--sun,currentColor)"/>
-    <path d="M3 28 18.8 4.7l14.5 22M29 21l6.8-8.3L49 30M2 35c15-9 31 8 47 0M11 27l8-11 6 9" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>Plan B</span>`;
+  <svg class="mark" viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
+    <rect width="64" height="64" rx="17" fill="var(--mark-bg)"/>
+    <path d="M32 12.5 49 18.6v12.9c0 10.2-6.9 17.2-17 21-10.1-3.8-17-10.8-17-21V18.6z" fill="var(--mark-dot)" stroke="var(--mark-dot)" stroke-width="3" stroke-linejoin="round"/>
+    <path d="m24.2 32.2 5.6 5.6 10.3-11.3" fill="none" stroke="var(--mark-tick)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>TripGuard</span>`;
 
 function headerControls(header, pilot) {
   const theme = document.body.dataset.design;
   const number = themes.findIndex(([key]) => key === theme) + 1;
   header.innerHTML = `
-    <a class="brand-button" aria-label="Plan B — в начало" href="./">${brand}</a>
+    <a class="brand-button" aria-label="TripGuard — в начало" href="./">${brand}</a>
     <nav class="nav" id="nav" aria-label="Основное меню">
-      <a href="#start">Подбор места</a><a href="#how">Как это работает</a><a href="#faq">Вопросы</a>
+      <a href="#start">Подбор места</a><a href="#how">Как это работает</a><a href="#trust">Доверие</a><a href="#faq">Вопросы</a>
     </nav>
     <button class="nav-trigger" aria-expanded="false" aria-label="Меню" aria-controls="nav">${icon('Menu',24)}</button>
     <a id="pilot-link" href="/pilot.html" ${pilot ? '' : 'hidden'}>Отзывы гостей</a>
     <button id="reset" class="reset">${icon('RotateCcw',16)}Сбросить</button>
     <button class="picker" aria-haspopup="dialog" aria-label="Выбрать дизайн. Сейчас 0${number}">
-      ${icon('LayoutGrid',17)}<span>Дизайн 0${number}</span>${icon('ChevronDown',15)}
+      ${icon('LayoutGrid',17)}<span><span class="picker-word">Дизайн </span>0${number}</span>${icon('ChevronDown',15)}
     </button>
     <dialog class="designs" aria-labelledby="variants-title">
       <div class="design-box">
@@ -52,7 +60,7 @@ function headerControls(header, pilot) {
             <div><span><b>${name}</b><small>${source}</small></span>${icon('ArrowRight')}</div>
           </a>`).join('')}
         </div>
-        <p>При смене дизайна демо начнётся с первого шага.</p>
+        <p>При смене дизайна подбор начнётся с первого шага.</p>
       </div>
     </dialog>`;
 
@@ -136,11 +144,17 @@ export function initHome(app, pilot) {
         `<article><div class="guide-photo"><img src="/images/${photo}.webp" alt="" loading="lazy"><span>0${i+1}</span></div>
           <h3>${title}</h3><p>${copy}</p></article>`).join('')}</div>
     </section>
+    <section class="rules" id="trust">
+      <div class="rules-head"><h2>Правила доверия</h2>
+        <p>Код подтверждает визит, а не правдивость ответа. Поэтому считаем группы, а не отзывы, и не прячем расхождения.</p></div>
+      <ol class="rule-grid">${rules.map(([n, title, copy]) => `<li class="rule"><b>${n}</b><h3>${title}</h3><p>${copy}</p></li>`).join('')}</ol>
+      <p class="rules-note">Две группы и 120 минут — гипотезы команды, а не доказанные пороги.</p>
+    </section>
     <section class="faq" id="faq">
       <div><h2>Есть вопросы?</h2><a href="#start">К подбору ${icon('ArrowUpRight',19)}</a></div>
       <div>${questions.map(([q, answer]) => `<details><summary>${q}${icon('Plus',21)}</summary><p>${answer}</p></details>`).join('')}</div>
     </section>
-    <footer class="footer"><a href="#start">${brand}</a><p>Ташкентская область · Демо · данные условные<br>
+    <footer class="footer"><a href="#start">${brand}</a><p>Ташкентская область<br>
       Фотографии — иллюстрации, не доказательство статуса.</p></footer>`);
   illustrations(app);
   const landing = [...app.children];
