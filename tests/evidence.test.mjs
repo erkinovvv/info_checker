@@ -24,9 +24,10 @@ test('UZ: Unicode и варианты апострофов; без перево�
 });
 
 test('порог после нормализации: 39 / 40; короткая похвала и негатив не флаги', () => {
-  for (const t of ['жуда яхши', 'Ужасно!', 'я'.repeat(39) + '…']) {
+  for (const t of ['жуда яхши', 'Ужасно!']) {
     assert.equal(risk({ text: t }, [{ ...other, text: t }]).level, 'low');
   }
+  assert.equal(risk({text:'я'.repeat(39) + '…'}).level, 'unknown');
   const t = 'я'.repeat(40);
   assert.equal(risk({ text: t }, [{ ...other, text: t }]).level, 'review');
 });
@@ -70,12 +71,12 @@ test('нет истории, данных или проверки посещен
   assert.equal(both.signals.length, 3);
 });
 
-test('доля без флагов: исключаем unknown, не округляем и не подменяем null нулём', () => {
+test('консервативная целостность: флаг даёт 0, отсутствие флагов оставляет null', () => {
   const risks = ['unknown', 'low', 'review', 'low'].map(level => ({ level }));
   assert.deepEqual(evidenceMetrics(), { photo: null, integrity: null });
   assert.deepEqual(evidenceMetrics(null, risks.slice(0, 1)), { photo: null, integrity: null });
   for (const [match, duplicate, photo] of [['similar', false, 100], ['different', false, 0], ['unknown', false, null], ['similar', true, null], ['different', null, null]]) {
-    assert.deepEqual(evidenceMetrics({ match, duplicate }, risks), { photo, integrity: 200 / 3 });
+    assert.deepEqual(evidenceMetrics({ match, duplicate }, risks), { photo, integrity: 0 });
   }
 });
 
@@ -126,4 +127,28 @@ test('одинаковая общая инструкция может дать �
   assert.equal(result.level, 'review');
   assert.match(result.signals.join(), /ручная проверка/);
   assert.doesNotMatch(result.signals.join(), /фейк|обман|удал|блокир/i);
+});
+
+
+test('P0: бессодержательный ввод не даёт ни low, ни прироста доверия', () => {
+  for (const text of ['', '   ', 'а', 'aaaaaaa', '123456', '!!!!!', '🔥🔥🔥']) {
+    const result = risk({ text });
+    assert.equal(result.level, 'unknown', JSON.stringify(text));
+    assert.equal(evidenceMetrics(null, [result]).integrity, null);
+  }
+});
+
+test('P0: отсутствие флагов не является положительным доказательством целостности', () => {
+  for (const text of ['Бассейн закрыт', 'Hovuz bugun yopiq', 'Бассейн сегодня работал, вода чистая, очередь на вход заняла десять минут.']) {
+    const result = risk({text, verified:false});
+    assert.match(result.signals.join(), /Визит не подтверждён/);
+    assert.equal(evidenceMetrics(null, [result]).integrity, null);
+  }
+  assert.equal(evidenceMetrics(null, [{level:'low'}]).integrity, null);
+  assert.equal(evidenceMetrics(null, [risk({})]).integrity, null);
+  assert.equal(risk({text:'Бассейн закрыт'}).level, 'low');
+  assert.equal(risk({text:'Hovuz bugun yopiq'}).level, 'low');
+  const duplicate = risk({verified:false}, [{...other, text}]);
+  assert.equal(duplicate.level, 'review');
+  assert.equal(evidenceMetrics(null, [duplicate]).integrity, 0);
 });

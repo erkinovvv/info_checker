@@ -42,7 +42,7 @@ function freshness(reports) {
 const etaSwitch = () => `<div class="segmented" role="group" aria-label="Время приезда"><span>Приезд</span>${[660,700].map(t=>`<button aria-pressed="${state.trip.eta===t}"${state.trip.eta===t?'':' data-action="eta"'}>${time(t)}</button>`).join('')}</div>`;
 let state, epoch = 0, conditionRequest = 0;
 function freshState() {
-  return {trip:structuredClone(initialTrip),places:structuredClone(initialPlaces),stage:location.hash==='#compare'?'compare':'start',history:[],visits:modules.visits?.createDemoVisits?.(),redeemed:null,visitStatus:'open',visitNote:'',rechecked:false,photo:null,risk:[],reviewHistory:structuredClone(initialReviews),conditions:null,weatherOff:false,details:false,snapshot:null,promiseNote:'',share:'',busy:false};
+  return {trip:structuredClone(initialTrip),places:structuredClone(initialPlaces),stage:location.hash==='#compare'?'compare':'start',history:[],visits:modules.visits?.createDemoVisits?.(),redeemed:null,visitStatus:'open',recheckStatus:'open',recheckNote:'',visitNote:'',rechecked:false,photo:null,risk:[],reviewHistory:structuredClone(initialReviews),conditions:null,weatherOff:false,details:false,snapshot:null,promiseNote:'',share:'',busy:false};
 }
 const unavailable = reports => ({current:modules.trust?.decide?.(reports,state.trip.now) ?? 'unknown',atArrival:'unknown',arrivalChecked:false,count:null,arrivalCount:null,score:null,reasons:['Проверка к приезду ещё не подключена. Текущий статус не заменяет проверку на время приезда.']});
 function evidenceMetrics() {
@@ -90,7 +90,7 @@ function chrome(step) {
 }
 const caution='<p class="notice">Сигналы не гарантируют работу к приезду. 2 источника и 120 минут — гипотезы команды. Это не предсказание открытия.</p>';
 function controls() {
-  return `<div class="trip-controls">${etaSwitch()}<span>Бюджет · 1 000 000 сум</span></div>${state.trip.eta===700?`<div class="jump">Отдельный сценарий TripGuard: приезд в 11:40, не визит в 11:00. В 11:36 и 11:40 без новой проверки остаётся только одна группа.${!state.rechecked?`<p>Запрос симулирует 10:10 и ответ новой группы.</p><label>Ответ новой группы <select id="recheck-status"><option value="open">Открыт</option><option value="closed">Закрыт — конфликт</option></select></label>${button('recheck','Запросить проверку · демо')}`:'<p>Новая группа уже ответила в 10:10. Повтор не добавит голос.</p>'}</div>`:''}`;
+  return `<div class="trip-controls">${etaSwitch()}<span>Бюджет · 1 000 000 сум</span></div>${state.trip.eta===700?`<div class="jump">Отдельный сценарий TripGuard: приезд в 11:40, не визит в 11:00. В 11:36 и 11:40 без новой проверки остаётся только одна группа.${!state.rechecked?`<p>Запрос симулирует 10:10 и ответ новой группы.</p><label>Ответ новой группы <select id="recheck-status"><option value="" ${state.recheckStatus===null?'selected':''}>Выберите ответ</option><option value="open" ${state.recheckStatus==='open'?'selected':''}>Открыт</option><option value="closed" ${state.recheckStatus==='closed'?'selected':''}>Закрыт — конфликт</option></select></label>${button('recheck','Запросить проверку · демо')}<p role="status">${esc(state.recheckNote)}</p>`:'<p>Новая группа уже ответила в 10:10. Повтор не добавит голос.</p>'}</div>`:''}`;
 }
 function promisePanel() {
  const snapshot=state.snapshot;
@@ -130,7 +130,7 @@ function integrations() {
   <label>Текст отзыва <textarea id="review-text" maxlength="2000" placeholder="Не указывайте персональные данные">${esc(state.reviewText)}</textarea></label>
   ${button('review-example','Вставить учебный повтор')}${button('review','Проверить отзыв')}
   <p class="hint">Сравнение с одним учебным отзывом другой группы. Совпадение — повод проверить, не доказательство обмана.</p>
-  <div id="review-result" role="status">${risk?`${({low:'низкий риск',review:'нужна проверка',unknown:'нет данных'})[risk.level]}${reasons(risk.signals)}`:'Нет данных'}</div>
+  <div id="review-result" role="status">${risk?`${({low:'низкий риск',review:'нужна проверка',unknown:'недостаточно данных'})[risk.level]}${reasons(risk.signals)}`:'Нет данных'}</div>
   <p id="evidence-metrics" class="hint">Качество фото: ${metrics.photo??'нет данных'}. Целостность отзывов: ${metrics.integrity??'нет данных'}. Это показатели доказательств, не вероятность правды.</p>
   <h3>Очередь и погода</h3>
   <p>Очередь B · ${c?.waitMinutes==null?'нет данных':c.waitMinutes+' минут'} · ${c?.sampleCount??'нет данных'} групп${[2,3,4].includes(c?.sampleCount)?'ы':''}</p>
@@ -186,6 +186,7 @@ function invalidateEvidence(kind) {
   if(label)label.textContent=`Качество фото: ${metrics.photo??'нет данных'}. Целостность отзывов: ${metrics.integrity??'нет данных'}. Это показатели доказательств, не вероятность правды.`;
 }
 app.addEventListener('change',e=>{
+  if(e.target.id==='recheck-status'){state.recheckStatus=['open','closed'].includes(e.target.value)?e.target.value:null;state.recheckNote='';}
   if(e.target.id==='pool')app.querySelector('[data-action="compare"]').disabled=!e.target.checked;
   if(['advertised','guest','archive'].includes(e.target.id))invalidateEvidence('photo');
 });
@@ -266,7 +267,10 @@ app.addEventListener('click',async e=>{
  if(action==='switch')state.stage='switch';
  if(action==='eta'){clearForecast();state.trip.eta=state.trip.eta===660?700:660;state.share='';}
  if(action==='recheck'&&!state.rechecked&&state.trip.eta===700){
-  const status=app.querySelector('#recheck-status')?.value==='closed'?'closed':'open';
+  const status=state.recheckStatus;
+  if(!['open','closed'].includes(status)||app.querySelector('#recheck-status')?.value!==status){
+   state.recheckNote='Выберите допустимый ответ новой группы. Голос не создан.';render(false);return;
+  }
   clearForecast();state.conditions=null;state.trip.now=610;state.places.find(p=>p.id==='B').reports.push({sourceId:'b4',at:610,status,verified:true});state.rechecked=true;render(false);await conditions();
  }
  if(action==='save'&&candidate().eligible){state.history.push({placeId:'B',at:state.trip.now,eta:state.trip.eta});state.stage='saved';}
@@ -288,7 +292,7 @@ app.addEventListener('click',async e=>{
  }
  if(action==='review'){
   const text=app.querySelector('#review-text').value;
-  try {state.risk=[modules.evidence?.reviewRisk({id:'demo-review',sourceId:'b2',placeId:'B',service:state.trip.service,at:595,text,verified:true,photoHash:null},state.reviewHistory)??{level:'unknown',signals:['Модуль отзывов недоступен.']}];}
+  try {state.risk=[modules.evidence?.reviewRisk({id:'demo-review',sourceId:'demo-unverified',placeId:'B',service:state.trip.service,at:state.trip.now,text,verified:false,photoHash:null},state.reviewHistory)??{level:'unknown',signals:['Модуль отзывов недоступен.']}];}
   catch {state.risk=[{level:'unknown',signals:['Не удалось проверить отзыв — нет данных.']}];}
  }
  if(action==='conditions'||action==='weather-off'){state.weatherOff=action==='weather-off';const token=epoch;await conditions();if(token!==epoch)return;}
