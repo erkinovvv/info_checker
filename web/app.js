@@ -1,4 +1,5 @@
 import {comparePlaces} from './compare.mjs';
+import {initHome, icon} from './home.mjs';
 import {pilotConfig} from './pilot-config.mjs';
 
 // One demo day, Asia/Tashkent. Never use the device clock for evidence.
@@ -16,11 +17,13 @@ const modules = {}, missing = [];
 // No replacement algorithms or mock modules: unavailable integrations fail closed.
 let modulesLoaded = false;
 const app = document.querySelector('#app');
-document.querySelector('#pilot-link').hidden = !pilotConfig;
+const setStage = initHome(app, pilotConfig);
 const time = n => `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const words = {open:'Открыт',closed:'Закрыт',conflict:'Данные расходятся',unknown:'Нет достаточных данных'};
-const button = (action,label,kind='secondary') => `<button class="${kind}" data-action="${action}">${label}</button>`;
+const button = (action,label,kind='secondary') => kind==='primary'
+  ? `<button class="primary cta" data-action="${action}">${label.replace(/ →$/, '')}<span>${icon('ArrowRight')}</span></button>`
+  : `<button class="${kind}" data-action="${action}">${label}</button>`;
 let state, epoch = 0, conditionRequest = 0;
 function freshState() {
   return {trip:structuredClone(initialTrip),places:structuredClone(initialPlaces),stage:location.hash==='#compare'?'compare':'start',history:[],visits:modules.visits?.createDemoVisits?.(),redeemed:null,visitStatus:'open',visitNote:'',rechecked:false,photo:null,risk:[],reviewHistory:structuredClone(initialReviews),conditions:null,weatherOff:false,details:false,snapshot:null,promiseNote:'',share:'',busy:false};
@@ -41,17 +44,19 @@ function ranked() {
 }
 const candidate = () => ranked().find(p => p.id==='B');
 const reasons = values => `<ul class="why">${(values || []).map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`;
-function card(id, detail=false) {
+function card(id) {
   const p=ranked().find(p=>p.id===id), a=p.assessment;
   const arrival = !a.arrivalChecked ? 'К приезду · проверка недоступна'
    : a.current==='open' && a.atArrival==='unknown' ? 'Сейчас открыт. К приезду данных не хватит'
    : a.atArrival==='unknown' ? 'К приезду данных не хватит'
    : a.atArrival==='conflict' ? 'К приезду останется спор' : 'К приезду данные ещё свежие';
-  return `<article class="card ${id==='A'?'selected':p.eligible?'alt':'neutral'}">
-   ${detail?'<img class="detail-art" src="assets/landscape.svg" alt="Иллюстрация, не фото объекта">':''}
-   <div class="card-body">
+  return `<article class="card place-card ${id==='A'?'selected':p.eligible?'alt':'neutral'}">
+   <div class="place">
+    <img src="/images/${id==='A'?'garden':'pool'}.webp" alt="Иллюстрация, не фото объекта">
     <div class="card-label">${id==='A'?'Ваш исходный выбор':p.eligible?'Вариант замены':'Проверяемый вариант'}</div>
-    <div class="place"><div><h2>${esc(p.name)}</h2><p class="area">Ташкентская область · условный объект</p></div><span class="letter">${id}</span></div>
+    <h2>${esc(p.name)}</h2>
+   </div>
+   <div class="card-body">
     <div class="promise">Заявлено: <strong>«Есть бассейн»</strong></div>
     <div class="status ${esc(a.current)}">Сообщили гости: ${esc(words[a.current] ?? 'нет данных')}<small>Сейчас · ${time(state.trip.now)} · Разных групп: ${a.count??'нет данных'}</small></div>
     <ul class="reports" aria-label="Сигналы ${id}">${p.reports.map((r,i)=>`<li><span>${i+1} · ${r.status==='open'?'открыт':'закрыт'}</span><time>${time(r.at)}</time></li>`).join('')}</ul>
@@ -99,7 +104,7 @@ function integrations() {
   <label>Архив для поиска повторов · необязательно<input id="archive" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
   ${button('photo','Найти повторы')}${button('photo-example','Проверить учебную пару')}
   <div id="photo-result" role="status">
-   ${state.example?'<p>Учебные изображения: объявление и снимок гостя</p><div class="example-pair"><img src="assets/evidence/ridge0.webp" alt="Объявление"><img src="assets/evidence/lanes1.webp" alt="Снимок гостя"></div>':''}
+   ${state.example?'<p>Учебные изображения: объявление и снимок гостя</p><div class="example-pair"><img src="/assets/evidence/ridge0.webp" alt="Объявление"><img src="/assets/evidence/lanes1.webp" alt="Снимок гостя"></div>':''}
    ${photo?`${esc(photo.method)} · ${({similar:'похожи',different:'различаются',unknown:'нет данных'})[photo.match]} · дубликат: ${photo.duplicate==null?'нет данных':photo.duplicate?'да':'нет'}${reasons(photo.reasons)}`:'Нет данных'}
   </div>
   <p class="hint">Для новых фото можно загрузить CLIP (около 100 МБ при первом запуске). Сравнение выполняется в браузере.</p>
@@ -126,7 +131,7 @@ function integrations() {
 }
 function render(focus=true) {
  const b=candidate(), s=state.stage; let html='';
- if(s==='start') html=`${chrome(1)}<div class="hero-grid"><section><span class="eyebrow">Сегодня · С детьми</span><h1>Что обязательно для вашей поездки?</h1><p class="lead">Проверим важное условие до выезда.</p><div class="quote">«Дети уже собрались.<br>Бассейн точно открыт?»<br><small>Нодира, мама двоих детей</small></div><label class="requirement"><input id="pool" type="checkbox" checked><span>Бассейн<small>Обязательное условие</small></span></label>${button('compare','Сравнить 2 варианта →','primary')}</section><div class="hero-visual"><img class="hero-art" src="assets/landscape.svg" alt="Условная иллюстрация гор и водоёма"><p class="caption">Иллюстрация · не доказательство состояния объекта</p></div></div>`;
+ setStage(s);
  if(s==='compare') html=`${chrome(2)}<section class="intro"><span class="condition">Бассейн обязателен</span><h1>Бассейн открыт сегодня?</h1><p class="hint">Честное сравнение · полная цена, без оплаты за выдачу</p><p>Чарвак A — ваш исходный выбор.</p></section>${controls()}<div class="cards">${card('A')}${card('B')}</div><div class="action-zone">${button('switch',b.eligible?'Найти план Б →':'Уточнить у площадки','primary')}${caution}</div>${integrations()}`;
  if(s==='switch') html=`${chrome(3)}<section class="intro"><span class="condition">Бассейн обязателен</span><h1>${b.eligible?'Есть план Б':'Замена не найдена'}</h1><p>${b.eligible?'Подходит по условию: две группы гостей сообщили, что бассейн открыт.':esc(b.reasons.join(' '))}</p></section>${controls()}<div class="detail-layout">${card('B',true)}<section>${caution}${b.eligible?button('save','Сохранить поездку','primary'):'<h3>Уточните у площадки</h3><p>Контакты демо-объекта не заданы.</p>'+button('compare','Вернуться к сравнению','primary')}<p class="hint">Только решение в демо. Это не бронь.</p></section></div>${integrations()}`;
  if(s==='saved') html=`${chrome(3)}<section class="intro"><div class="large-check">✓</div><h1>Чимган сохранён</h1><p class="lead">Нодира выбрала запасной вариант по сообщениям гостей сейчас и к приезду.</p><p class="notice">Сохранено только в этой демо-сессии. Бронирования и оплаты нет.</p>${state.trip.eta===660&&!state.rechecked?`<div class="jump">Следующий шаг — после визита. Демо перенесёт часы в 11:00.</div>${button('after','После визита · демо →','primary')}`:`<p class="notice">Поздний ETA отделён от визита в 11:00. Для стандартного показа нажмите «Сбросить».</p>`}${button('share','Текст для семейного чата')}${state.share?`<label>Ничего не отправлено<textarea readonly id="share-text">${esc(state.share)}</textarea></label>`:''}${button('compare','Повторно открыть сравнение')}</section>${integrations()}`;
@@ -134,7 +139,8 @@ function render(focus=true) {
  if(s==='proof') html=`${chrome(4)}<section class="intro"><span class="eyebrow">Глазами следующей семьи</span><h1>Теперь данных больше</h1><p>Ваш визит поможет следующей семье.</p></section><div class="detail-layout">${card('B')}<section><div class="proof-count">${esc(b.assessment.count)} <span>разных подтверждения</span></div><p>Не баллы: один источник на группу.</p><div class="inline-complete" role="status">${esc(state.visitNote)}</div>${button('confirm','Подтвердить повторно')}<p class="hint" id="duplicate-note">Повтор не добавит четвёртый источник.</p>${caution}${button('reset','Начать заново · 10:00','primary')}</section></div>`;
  // Keep the native file inputs (including their private file handles) across a re-render.
  const inputs=Array.from(app.querySelectorAll('input[type=file]'));
- app.dataset.stage=s;app.dataset.ready=modulesLoaded?'settled':'loading';app.innerHTML=html;
+ app.dataset.stage=s;app.dataset.ready=modulesLoaded?'settled':'loading';
+ if(s!=='start')app.innerHTML=html;
  for(const input of inputs)app.querySelector(`#${input.id}`)?.replaceWith(input);
  if(state.busy)for(const btn of app.querySelectorAll('[data-action^="photo"]'))btn.disabled=true;
  if(state.forecastBusy&&app.querySelector('[data-action="forecast"]'))app.querySelector('[data-action="forecast"]').disabled=true;
@@ -191,7 +197,7 @@ async function compareImages(action) {
    let input={advertised,guest,archive};
    if(example){
     const [a,b,c]=await Promise.all(['ridge0','lanes1','room'].map(async name=>{
-     const response=await fetch(`./assets/evidence/${name}.webp`);
+     const response=await fetch(`/assets/evidence/${name}.webp`);
      if(!response.ok)throw new Error();
      return response.blob();
     }));
