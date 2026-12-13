@@ -65,3 +65,29 @@
 }
 /* TripGuard keeps the existing visual tokens and cards. */
 .trip-controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:16px 0}.trip-controls .secondary{width:auto;margin:0}.integration{padding:18px 0;max-width:700px}.integration h3{margin-top:26px}.integration label,label:has(textarea){display:block;margin:14px 0}input[type=file],textarea,select{font:inherit;max-width:100%;color:var(--ink)}input[type=file]{display:block;margin-top:8px;width:100%}textarea{display:block;width:100%;min-height:95px;border:1px solid var(--line);padding:10px;border-radius:10px;resize:vertical}details{margin:15px 0;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:650;padding:8px 0}summary:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #bc7800;outline-offset:4px}.why{font-size:13px;padding-left:20px;color:var(--muted)}.integration .secondary{margin:10px 0}.card,.detail-layout>*,.cards>*{min-width:0}.status,.notice,.jump{overflow-wrap:anywhere}
+/* Both columns remain visible; v1's hidden evidence is not acceptable in v2. */
+main[data-stage="compare"] .cards .candidate .reports,main[data-stage="compare"] .cards .promise{display:block}
+@media(max-width:600px){
+ main[data-stage="compare"] .cards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ main[data-stage="compare"] .intro{margin:6px 0 10px}
+ main[data-stage="compare"] h1{font-size:27px;line-height:1.1;margin:8px 0}
+ main[data-stage="compare"] .intro>p{font-size:11px;margin:5px 0}
+ main[data-stage="compare"] .card-body{padding:10px}
+ main[data-stage="compare"] .card-label{font-size:9px;letter-spacing:0;margin-bottom:4px}
+ main[data-stage="compare"] .place h2{font-size:18px;margin:5px 0 8px}
+ main[data-stage="compare"] .area,main[data-stage="compare"] .letter{display:none}
+ main[data-stage="compare"] .promise{font-size:11px;padding-top:6px}
+ main[data-stage="compare"] .status{font-size:11px;line-height:1.25;padding:8px;margin:8px 0}
+ main[data-stage="compare"] .status small{font-size:10px;margin-top:4px}
+ main[data-stage="compare"] .reports{display:block;margin:4px 0}
+ main[data-stage="compare"] .reports li{display:flex;font-size:10px;padding:4px 0;gap:3px}
+ main[data-stage="compare"] .card-body>strong{font-size:13px}
+ main[data-stage="compare"] .card-body>.hint{font-size:10px;margin:4px 0}
+ main[data-stage="compare"] .card details{font-size:11px;margin:6px 0 0}
+ main[data-stage="compare"] .card summary{font-size:10px;padding:5px 0}
+ main[data-stage="compare"] .trip-controls{gap:7px;margin:8px 0;font-size:11px}
+ main[data-stage="compare"] .trip-controls .secondary{padding:9px;font-size:12px}
+ main[data-stage="compare"] .action-zone{margin-top:10px}
+ main[data-stage="compare"] .action-zone .notice{font-size:10px;margin:8px 0}
+ main[data-stage="compare"] #integrations{margin:8px 0;font-size:12px}
+}
