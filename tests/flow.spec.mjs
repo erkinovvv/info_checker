@@ -65,20 +65,25 @@ for(const width of [375,390,1280])test(`actual modules/UI ${width}px: comparison
   await click(page,'weather-off');assert.match(await page.locator('.integration').innerText(),/Погода · нет данных/);
   if(real.promise){
    await click(page,'terms');assert.match(await page.locator('.integration').innerText(),/условия сохранены/);
-   await click(page,'claim');assert.match(await page.locator('.integration').innerText(),/Переход недоступен/);
+   assert.equal(await page.locator('[data-action="claim"]').count(),0);
    await click(page,'reserve');assert.match(await page.locator('.integration').innerText(),/бронь · демо/);
    await click(page,'claim');assert.match(await page.locator('.integration').innerText(),/обращение · демо/);
    await click(page,'approve');assert.match(await page.locator('.integration').innerText(),/одобрено · демо/);
-   await click(page,'approve');assert.match(await page.locator('.integration').innerText(),/Переход недоступен/);
+   await click(page,'refund');assert.match(await page.locator('.integration').innerText(),/возврат · демо/);
+   assert.equal(await page.locator('[data-action="replace"]').count(),0);
   }
   if(real.evidence){
    await page.locator('#advertised').setInputFiles(new URL('../web/assets/evidence/ridge0.webp',import.meta.url).pathname);
    await page.locator('#guest').setInputFiles(new URL('../web/assets/evidence/ridge1.webp',import.meta.url).pathname);
    await page.locator('#archive').setInputFiles(new URL('../web/assets/evidence/lanes0.webp',import.meta.url).pathname);
    await click(page,'photo');assert.match(await page.locator('#photo-result').innerText(),/похожи/);assert.match(await page.locator('#evidence-metrics').innerText(),/Качество фото: 100/);
+   assert.equal(await page.locator('#guest').evaluate(el=>el.files.length),1);
+   await click(page,'photo-example');
+   await page.locator('#photo-result').getByText(/различаются/).waitFor();
    await click(page,'review-example');await click(page,'review');assert.match(await page.locator('#review-result').innerText(),/нужна проверка/);assert.match(await page.locator('#evidence-metrics').innerText(),/Целостность отзывов: 0/);
    await page.locator('#review-text').fill('Другой подробный учебный отзыв без совпадения с историей.');assert.match(await page.locator('#review-result').innerText(),/результат ещё не получен/);
    await click(page,'review');assert.match(await page.locator('#review-result').innerText(),/низкий риск/);
+   await click(page,'review-example');assert.match(await page.locator('#review-result').innerText(),/результат ещё не получен/);
   }
   const fake={name:'broken.png',mimeType:'image/png',buffer:Buffer.from('invalid image bytes')};
   await page.locator('#advertised').setInputFiles(fake);await page.locator('#guest').setInputFiles(fake);await click(page,'photo');
