@@ -63,3 +63,5 @@
  main[data-stage="proof"] .detail-layout>section>p:not(.notice):not(.hint){font-size:11px}
  main[data-stage="proof"] .notice{margin:8px 0}
 }
+/* TripGuard keeps the existing visual tokens and cards. */
+.trip-controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:16px 0}.trip-controls .secondary{width:auto;margin:0}.integration{padding:18px 0;max-width:700px}.integration h3{margin-top:26px}.integration label,label:has(textarea){display:block;margin:14px 0}input[type=file],textarea,select{font:inherit;max-width:100%;color:var(--ink)}input[type=file]{display:block;margin-top:8px;width:100%}textarea{display:block;width:100%;min-height:95px;border:1px solid var(--line);padding:10px;border-radius:10px;resize:vertical}details{margin:15px 0;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:650;padding:8px 0}summary:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #bc7800;outline-offset:4px}.why{font-size:13px;padding-left:20px;color:var(--muted)}.integration .secondary{margin:10px 0}.card,.detail-layout>*,.cards>*{min-width:0}.status,.notice,.jump{overflow-wrap:anywhere}
