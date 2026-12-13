@@ -1,0 +1,5 @@
+**/*.test.*
+**/*.spec.*
+.env*
+**/.env*
+node_modules/
