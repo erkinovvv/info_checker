@@ -53,10 +53,10 @@ with sqlite3.connect(sys.argv[1]) as conn:
   return { issue, serve, sql };
 }
 
-async function post(url, data, path = '/redeem') {
+async function post(url, data, path = '/redeem', contentType = 'application/json') {
   const response = await fetch(url + path, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data), signal: AbortSignal.timeout(8000),
+    method: 'POST', headers: { 'Content-Type': contentType },
+    body: typeof data === 'string' ? data : JSON.stringify(data), signal: AbortSignal.timeout(8000),
   });
   const body = await response.json();
   assert.equal(body.ok, response.ok);
@@ -119,6 +119,19 @@ test('Выдача только оператором; неверный объе�
   assert.equal((await post(url, { ...request, service: 'beach', code: other })).status, 201);
 });
 
+test('Ошибки формата запроса не создают отчёты и не расходуют код', async t => {
+  const { issue, serve, sql } = fixture(t);
+  const code = issue();
+  const url = await serve();
+  const valid = { ...request, code };
+  for (const body of [null, [valid], {}, '{"code":', { ...valid, code: 1 }, { ...valid, status: null }]) {
+    assert.equal((await post(url, body)).status, 400);
+  }
+  assert.equal((await post(url, valid, '/redeem', 'text/plain')).status, 415);
+  assert.deepEqual(sql('SELECT count(*) FROM reports'), [[0]]);
+  assert.equal((await post(url, valid)).status, 201);
+});
+
 test('Истёкший код отклонён сервером, часы формы не продлевают срок', async t => {
   const { issue, serve, sql } = fixture(t);
   const code = issue();
@@ -129,6 +142,15 @@ test('Истёкший код отклонён сервером, часы фор
   assert.equal((await post(url, { ...request, code })).status, 409);
   assert.deepEqual(sql('SELECT redeemed_at FROM visits'), [[null]]);
   assert.deepEqual(sql('SELECT count(*) FROM reports'), [[0]]);
+
+  const replacement = issue();
+  assert.notEqual(replacement, code);
+  assert.equal((await post(url, { ...request, code })).status, 409);
+  assert.equal((await post(url, { ...request, code: replacement })).status, 201);
+  sql('UPDATE visits SET issued_at = 1, expires_at = 901, redeemed_at = 300');
+  assert.throws(() => issue(), /уже/i);
+  assert.deepEqual(sql('SELECT count(*) FROM visits'), [[1]]);
+  assert.deepEqual(sql('SELECT count(*) FROM reports'), [[1]]);
 });
 
 test('При отказе INSERT откатывается и погашение: код можно использовать после сбоя', async t => {

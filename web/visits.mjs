@@ -6,7 +6,8 @@ export function createDemoVisits() {
 
   return {
     redeem(input) {
-      if (input?.code !== 'B-1100') return reject('Неизвестный код демо.');
+      if (!input || typeof input !== 'object' || Array.isArray(input)) return reject('Неверный формат ответа.');
+      if (input.code !== 'B-1100') return reject('Неизвестный код демо.');
       if (used) return reject('Визит этой группы уже учтён.');
       if (input.placeId !== 'B') return reject('Код выдан для другого места.');
       if (input.at !== 660) return reject('Код действует только в 11:00 по времени демо.');

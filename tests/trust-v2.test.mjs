@@ -46,6 +46,7 @@ test('Нет двух источников или неверное время п
     assert.equal(result.count, 0);
     assert.equal(result.arrivalCount, 0);
     assert.equal(result.score, null);
+    assert.match(result.reasons.join(' '), /время проверки/i);
   }
 });
 
@@ -54,7 +55,8 @@ test('Неверные и неподтверждённые записи не д�
   for (const id of ['b1', 'new']) {
     const other = report(id, 600, 'closed');
     for (const invalid of [
-      null, 1, {}, { ...other, verified: 1 }, { ...other, verified: false },
+      null, 1, {}, Object.assign([], other), Object.assign(() => {}, other),
+      { ...other, verified: 1 }, { ...other, verified: false },
       { ...other, sourceId: 12 }, { ...other, sourceId: ' \t ' },
       { ...other, status: 'unknown' }, { ...other, status: undefined },
       { ...other, at: 601 }, { ...other, at: 599.5 }, { ...other, at: '600' },
@@ -162,6 +164,9 @@ test('Веса: ноль известен, пропуски и неверные 
     assert.equal(result.score, score);
     assert.ok(result.reasons.join(' ').includes(`${coverage}/100`));
   }
+  const missing = assess(b, 600, 660, { photo: 0, integrity: NaN });
+  assert.match(missing.reasons.join(' '), /Фото: 0/);
+  assert.match(missing.reasons.join(' '), /Целостность отзывов: нет данных/);
 });
 
 test('Округляется только итог, свежесть берётся у второй группы, не у второго клика', () => {
@@ -177,12 +182,13 @@ test('Ошибки формы не расходуют код. Группу и п
   const visits = createDemoVisits();
   for (const input of [
     null, undefined, { verified: true }, { ...request, code: 'A-1100', verified: true },
+    Object.assign([], request), Object.assign(() => {}, request),
     { ...request, placeId: 'A' }, { ...request, at: 659 }, { ...request, at: 661 },
     { ...request, at: '660' }, { ...request, status: 'unknown' },
   ]) {
-    const result = visits.redeem(input);
-    assert.deepEqual(result, { ok: false, report: null, reason: result.reason });
-    assert.match(result.reason, /[а-я]/i);
+    const { reason, ...result } = visits.redeem(input);
+    assert.deepEqual(result, { ok: false, report: null });
+    assert.match(reason, /[а-я]/i);
   }
   const result = visits.redeem({ ...request, sourceId: 'other', verified: false });
   assert.equal(result.ok, true);

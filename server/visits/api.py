@@ -46,7 +46,10 @@ def issue(db: sqlite3.Connection, args: argparse.Namespace) -> dict:
             """INSERT INTO visits
                (code_hash, place_id, service, source_id, time_zone, issued_at, expires_at)
                VALUES (?, ?, ?, ?, ?, ?, ?)
-               ON CONFLICT(place_id, service, source_id) DO NOTHING""",
+               ON CONFLICT(place_id, service, source_id) DO UPDATE SET
+                 code_hash = excluded.code_hash, time_zone = excluded.time_zone,
+                 issued_at = excluded.issued_at, expires_at = excluded.expires_at
+               WHERE visits.redeemed_at IS NULL AND visits.expires_at <= excluded.issued_at""",
             (digest(code), args.place, args.service, args.source, args.zone, now, expires),
         )
         if result.rowcount != 1:
