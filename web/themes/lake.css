@@ -68,4 +68,4 @@
   .lake-copy .region { font-size:12px; }
   .lake-copy h1 { font-size:12.7vw; }
 }
-.lake .home-header { --mark-bg:#fff; --mark-fg:#103531; --mark-tick:#103531; }
+.lake .home-header { --mark-bg:#fff; --mark-dot:#103531; --mark-tick:#ffda63; }

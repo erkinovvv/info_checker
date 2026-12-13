@@ -64,5 +64,5 @@
   .orbit-clock { left:auto; right:var(--gutter); }
   .horizon { height:19%; width:132%; left:-16%; }
 }
-.signal { --mark-dot:#caff96; --mark-tick:#291037; }
+.signal { --mark-dot:#291037; --mark-tick:#caff96; }
 .signal .rules h2,.signal .rule b { font-weight:530; }

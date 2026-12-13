@@ -132,3 +132,18 @@ input::file-selector-button { cursor:pointer; margin-right:10px; }
   .cards .fresh-scale,.cards .fresh-note { font-size:10px; }
   .segmented button { min-height:36px; padding:0 11px; }
 }
+/* The TripGuard wordmark is longer: keep every header inside narrow screens. */
+@media(max-width:1180px) { .lake .nav:not(.visible) { gap:18px; } .site .brand { font-size:27px; } .site.club .brand { font-size:22px; } }
+@media(max-width:740px) {
+  .site .brand { font-size:23px; }
+  .site.club .brand { font-size:19px; }
+  .site.signal .brand { font-size:22px; }
+  .inner-header .picker-word { display:none; }
+  .post-footer b { font-size:10px; }
+}
+@media(max-width:380px) {
+  .site .brand { font-size:21px; }
+  .site.club .brand { font-size:17px; }
+  .site.signal .brand { font-size:20px; }
+  .site.sweet .home-header .brand { font-size:24px; }
+}
