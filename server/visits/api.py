@@ -1,5 +1,7 @@
 """Локальная выдача кодов оператором и погашение через HTTP. Не часть web/."""
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json
@@ -9,7 +11,7 @@ import secrets
 import sqlite3
 import time
 from contextlib import closing
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -52,7 +54,7 @@ def issue(db: sqlite3.Connection, args: argparse.Namespace) -> dict:
         )
         if result.rowcount != 1:
             raise SystemExit("Код для этого визита и услуги уже выдан.")
-    return {"code": code, "expiresAt": datetime.fromtimestamp(expires, UTC).isoformat()}
+    return {"code": code, "expiresAt": datetime.fromtimestamp(expires, timezone.utc).isoformat()}
 
 
 def valid_request(data: object) -> bool:
@@ -81,7 +83,7 @@ def redeem(path: Path, data: dict) -> dict | None:
             return None
         visit_id, source, zone = visit
         db.execute("INSERT INTO reports (visit_id, status) VALUES (?, ?)", (visit_id, data["status"]))
-        utc = datetime.fromtimestamp(now, UTC)
+        utc = datetime.fromtimestamp(now, timezone.utc)
         local = utc.astimezone(ZoneInfo(zone))
     return {
         "ok": True,
