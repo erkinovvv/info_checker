@@ -1,24 +1,75 @@
 <!doctype html>
 <html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#2458db">
-  <title>Plan B — проверить до выезда</title>
-  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <header class="topbar">
-    <a href="./" class="brand" aria-label="Plan B — в начало"><img src="assets/mark.svg" width="32" height="32" alt="">Plan B</a>
-    <a id="pilot-link" href="./pilot.html" hidden>Отзывы гостей</a>
-    <button id="reset" class="text-button">↺ Сбросить</button>
-  </header>
-  <main id="app" tabindex="-1">
-    <noscript>Для демонстрации включите JavaScript.</noscript>
-    <section class="intro"><span class="eyebrow">Демо · данные условные</span><h1>Загружаем сценарий</h1><p>Если экран не меняется, проверьте доступность app.js. Интеграции TripGuard загружаются отдельно; без них рекомендации не выдаются.</p></section>
-  </main>
-  <footer>Ташкентская область · объекты и события условные.<br>Никаких платежей, гарантий или реальной брони.</footer>
-  <script type="module" src="app.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#103531" />
+    <title>Plan B — выходные без сюрпризов</title>
+    <meta
+      name="description"
+      content="Сравните Чарвак и Чимган по свежим сообщениям гостей. Демо Plan B для Ташкентской области." />
+    <link rel="icon" type="image/svg+xml" href="/assets/plan-b.svg" />
+    <link rel="stylesheet" href="/themes/base.css" />
+    <link rel="stylesheet" href="/themes/lake.css" />
+    <link rel="stylesheet" href="/themes/trip.css" />
+  </head>
+  <body id="start" class="site lake home" data-design="lake">
+    <header class="site-header home-header"></header>
+    <main id="app" tabindex="-1">
+      <section class="hero lake-hero">
+        <div class="panorama"><img alt="" src="/images/lagoon.webp" /></div>
+        <a class="down" href="#how" aria-label="Перейти к описанию">
+          <svg class="icon" width="23" height="23" aria-hidden="true">
+            <use href="/assets/icons.svg#ArrowDown"></use>
+          </svg>
+        </a>
+        <div class="gallery" role="group" aria-label="Иллюстрации">
+          <span class="sr" aria-live="polite">Лодка на горном озере</span>
+          <button aria-label="Предыдущее фото">
+            <svg class="icon" width="19" height="19" aria-hidden="true">
+              <use href="/assets/icons.svg#ArrowLeft"></use>
+            </svg>
+          </button>
+          <button aria-pressed="true" class="thumb" aria-label="Лодка на горном озере">
+            <img alt="" loading="lazy" width="64" height="45" src="/images/lagoon-small.webp" />
+          </button>
+          <button aria-pressed="false" class="thumb" aria-label="Бирюзовый залив">
+            <img alt="" loading="lazy" width="64" height="45" src="/images/shore-small.webp" />
+          </button>
+          <button aria-pressed="false" class="thumb" aria-label="Зелёные склоны Чимгана">
+            <img alt="" loading="lazy" width="64" height="45" src="/images/peaks-small.webp" />
+          </button>
+          <button aria-label="Следующее фото">
+            <svg class="icon" width="19" height="19" aria-hidden="true">
+              <use href="/assets/icons.svg#ArrowRight"></use>
+            </svg>
+          </button>
+        </div>
+        <div class="lake-copy">
+          <p class="region">
+            <svg class="icon" width="17" height="17" aria-hidden="true">
+              <use href="/assets/icons.svg#MapPin"></use>
+            </svg>
+            Ташкентская область
+            <span></span>
+            Сегодня, 10:00
+          </p>
+          <h1>
+            Выходные
+            <br />
+            <em>без сюрпризов</em>
+          </h1>
+          <p class="lake-sub">
+            Узнайте, открыт ли бассейн сегодня,
+            <br class="wide-break" />
+            по свежим сообщениям гостей.
+          </p>
+          <div class="controls"></div>
+        </div>
+        <span class="demo">Демо · данные условные</span>
+      </section>
+      <noscript>Для сравнения включите JavaScript.</noscript>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
 </html>
