@@ -14,6 +14,14 @@ function validRow(row) {
     Number.isInteger(row.at) && row.at >= 0 && row.at < 1440;
 }
 
+// A script-neutral input-quality heuristic, not a language/meaning classifier.
+// No total-length cutoff: two distinct words can describe a concrete short signal.
+function hasReviewContent(text) {
+  const words = (text.match(/[\p{L}\p{M}]+/gu) || []).filter(word =>
+    [...word].length >= 2 && new Set(word).size >= 2 && !/^(.{1,3})\1+$/u.test(word));
+  return new Set(words).size >= 2 || words.some(word => [...word].length >= 4);
+}
+
 // The caller scopes inputs to one service and one local day.
 export function reviewRisk(review, history = []) {
   const signals = [];
@@ -36,7 +44,7 @@ export function reviewRisk(review, history = []) {
   if (samePhoto) signals.push('Отпечаток фото совпал у разных групп. Нужна ручная проверка.');
   if (burst) signals.push('Всплеск: за 10 минут написали минимум пять групп. Возможен общий заезд.');
   if (!others.length) signals.push('Нет истории других групп для сравнения.');
-  if (!text && !hash) signals.push('Нет текста или отпечатка фото для сравнения.');
+  if (!hasReviewContent(text)) signals.push('Недостаточно данных: текст не содержит содержательного сигнала.');
   if (sameText || samePhoto) return { level: 'review', signals };
   return { level: signals.length ? 'unknown' : 'low', signals };
 }
@@ -48,9 +56,9 @@ export function evidenceMetrics(photoResult, riskResults = []) {
     if (photoResult.match === 'different') photo = 0;
   }
   const rows = Array.isArray(riskResults) ? riskResults : [];
-  const low = rows.filter(row => row?.level === 'low').length;
-  const total = low + rows.filter(row => row?.level === 'review').length;
-  return { photo, integrity: total ? 100 * low / total : null };
+  // No positive integrity evidence is produced by this local risk scanner.
+  // A flag conservatively lowers the evidence metric, but is not proof of fraud.
+  return { photo, integrity: rows.some(row => row?.level === 'review') ? 0 : null };
 }
 
 function imageType(bytes) {
