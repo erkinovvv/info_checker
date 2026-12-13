@@ -94,3 +94,7 @@
   .club-clock { bottom:16px; right:auto; }
   .club .demo { bottom:32px; }
 }
+.club { --mark-tick:#fff; }
+.club .rules h2 { font-weight:820; letter-spacing:-.035em; }
+.club .rule { background:#fff6bf; border:2px solid; box-shadow:4px 4px #111; }
+.club .rule b { font-weight:820; letter-spacing:-.04em; font-size:clamp(40px,4.2vw,66px); }

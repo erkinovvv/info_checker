@@ -93,3 +93,6 @@
   .sweet .option { font-size:12px; padding:0 7px; }
   .sweet .cta { font-size:17px; min-height:50px; padding-inline:16px; }
 }
+.sweet { --mark-dot:var(--lime); }
+.sweet .rules h2 { font-weight:900; text-transform:uppercase; letter-spacing:-.045em; }
+.sweet .rule b { font-weight:900; }

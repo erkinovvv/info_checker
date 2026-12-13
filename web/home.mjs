@@ -18,13 +18,22 @@ const questions = [
   ['Сохранение поездки — это бронь?', 'Нет. Выбор сохраняется только на время этой демонстрации. Мы не бронируем места и не принимаем оплату.'],
 ];
 
+const rules = [
+  ['1', 'визит — один голос', 'Код выдают на месте, и он срабатывает один раз. Повторный ответ той же группы голос не добавляет.'],
+  ['2', 'группы — минимум', 'Статус появляется, когда совпали ответы двух разных групп. Если их меньше, пишем «данных мало», а не «закрыто».'],
+  ['120', 'минут свежести', 'Более старые сообщения не учитываем — ни сейчас, ни на время вашего приезда.'],
+  ['0', 'решений большинством', 'Одно возражение останавливает рекомендацию. Спор показываем как спор.'],
+];
+
 export const icon = (name, size = 20, cls = '') =>
   `<svg class="icon ${cls}" aria-hidden="true" width="${size}" height="${size}"><use href="/assets/icons.svg#${name}"></use></svg>`;
 
 const brand = `<span class="brand">
-  <svg viewBox="0 0 52 40" width="46" height="36" aria-hidden="true">
-    <circle cx="36.3" cy="8.2" r="6.3" fill="var(--sun,currentColor)"/>
-    <path d="M3 28 18.8 4.7l14.5 22M29 21l6.8-8.3L49 30M2 35c15-9 31 8 47 0M11 27l8-11 6 9" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <svg class="mark" viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
+    <rect width="64" height="64" rx="17" fill="var(--mark-bg)"/>
+    <path d="M17.5 12.5h9.5a7.25 7.25 0 0 1 0 14.5h-9.5h12a8.25 8.25 0 0 1 0 16.5h-12z" fill="none" stroke="var(--mark-fg)" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="49.5" cy="49.5" r="9.5" fill="var(--mark-dot)" stroke="var(--mark-bg)" stroke-width="3"/>
+    <path d="m45.3 49.8 2.9 2.9 5.5-6" fill="none" stroke="var(--mark-tick)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>Plan B</span>`;
 
 function headerControls(header, pilot) {
@@ -33,7 +42,7 @@ function headerControls(header, pilot) {
   header.innerHTML = `
     <a class="brand-button" aria-label="Plan B — в начало" href="./">${brand}</a>
     <nav class="nav" id="nav" aria-label="Основное меню">
-      <a href="#start">Подбор места</a><a href="#how">Как это работает</a><a href="#faq">Вопросы</a>
+      <a href="#start">Подбор места</a><a href="#how">Как это работает</a><a href="#trust">Доверие</a><a href="#faq">Вопросы</a>
     </nav>
     <button class="nav-trigger" aria-expanded="false" aria-label="Меню" aria-controls="nav">${icon('Menu',24)}</button>
     <a id="pilot-link" href="/pilot.html" ${pilot ? '' : 'hidden'}>Отзывы гостей</a>
@@ -135,6 +144,12 @@ export function initHome(app, pilot) {
       <h2>Как это работает</h2><div class="guide-cards">${steps.map(([photo, title, copy],i) =>
         `<article><div class="guide-photo"><img src="/images/${photo}.webp" alt="" loading="lazy"><span>0${i+1}</span></div>
           <h3>${title}</h3><p>${copy}</p></article>`).join('')}</div>
+    </section>
+    <section class="rules" id="trust">
+      <div class="rules-head"><h2>Правила доверия</h2>
+        <p>Код подтверждает визит, а не правдивость ответа. Поэтому считаем группы, а не отзывы, и не прячем расхождения.</p></div>
+      <ol class="rule-grid">${rules.map(([n, title, copy]) => `<li class="rule"><b>${n}</b><h3>${title}</h3><p>${copy}</p></li>`).join('')}</ol>
+      <p class="rules-note">Две группы и 120 минут — гипотезы команды, а не доказанные пороги.</p>
     </section>
     <section class="faq" id="faq">
       <div><h2>Есть вопросы?</h2><a href="#start">К подбору ${icon('ArrowUpRight',19)}</a></div>

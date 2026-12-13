@@ -1,0 +1,14 @@
+{
+  "name": "Plan B — выходные без сюрпризов",
+  "short_name": "Plan B",
+  "description": "Проверьте до выезда, открыт ли бассейн: свежие сообщения гостей и запасной вариант.",
+  "lang": "ru",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#103531",
+  "theme_color": "#103531",
+  "icons": [
+    {"src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
